@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 NAIROBI = ZoneInfo("Africa/Nairobi")
@@ -27,7 +27,8 @@ HOSTED_DEFAULTS = {
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # .env.development.local is where `vercel env pull` and v0 write the project's variables.
+    model_config = SettingsConfigDict(env_file=(".env", ".env.development.local"), extra="ignore")
 
     # Vercel sets VERCEL=1. It changes the defaults to those above.
     hosted: bool = Field(False, validation_alias="VERCEL")
@@ -36,7 +37,8 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("data")
     file_store: Literal["disk", "database"] = "disk"
-    database_url: str = ""
+    # Neon on Vercel sets both; DATABASE_URL is its pooled address.
+    database_url: str = Field("", validation_alias=AliasChoices("DATABASE_URL", "POSTGRES_URL"))
     extractor: Literal["local", "claude"] = "local"
     claude_model: str = "claude-opus-5-6"
     # US dollars per million tokens (input, output), used only to record cost per document.
