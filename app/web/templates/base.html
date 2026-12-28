@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10312b">
+  <title>{% block title %}Invoices and receipts{% endblock %}</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% if member %}
+{% set path = request.url.path %}
+<header class="top">
+  <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="28" height="28"><span>{{ member.business.name }}</span></a>
+  <nav aria-label="Main">
+    {% if member.can("dashboard") %}<a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Dashboard</a>{% endif %}
+    <a href="/documents" {% if path.startswith("/documents") %}aria-current="page"{% endif %}>Documents</a>
+    {% if member.can("upload") %}<a href="/upload" {% if path == "/upload" %}aria-current="page"{% endif %}>Upload</a>{% endif %}
+    {% if member.can("view_all") %}<a href="/suppliers" {% if path == "/suppliers" %}aria-current="page"{% endif %}>Suppliers</a>{% endif %}
+    <a href="/settings" {% if path == "/settings" %}aria-current="page"{% endif %}>Settings</a>
+  </nav>
+  <div class="who"><span>{{ member.user.name }}, {{ ROLES[member.role] | lower }}</span>
+    <button type="button" class="quiet" data-sign-out>Sign out</button></div>
+</header>
+{% endif %}
+<main id="main" class="{% block width %}{% endblock %}">
+{% block content %}{% endblock %}
+</main>
+<div id="notice" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

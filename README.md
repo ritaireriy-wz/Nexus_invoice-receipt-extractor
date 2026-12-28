@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-planning-E08A00?style=flat-square" alt="Status: planning">
+  <img src="https://img.shields.io/badge/status-first_build-1E8A66?style=flat-square" alt="Status: first build">
   <img src="https://img.shields.io/badge/Python-3.11%2B-10312B?style=flat-square&logo=python&logoColor=white" alt="Python 3.11 or later">
   <img src="https://img.shields.io/badge/FastAPI-1E8A66?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/market-Kenya-184239?style=flat-square" alt="Market: Kenya">
@@ -15,15 +15,41 @@
 
 <p align="center">
   <a href="#why-it-matters">Why</a> ·
-  <a href="#what-it-will-do">Features</a> ·
+  <a href="#try-it">Try it</a> ·
+  <a href="#what-it-does">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#example-result">Example</a> ·
-  <a href="#planned-stack">Stack</a> ·
+  <a href="#stack">Stack</a> ·
   <a href="#roadmap">Roadmap</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/dashboard.png" alt="Dashboard with purchases, missing eTIMS details by supplier, and monthly spending. All figures are made up." width="74%">
+  <img src="docs/assets/phone.png" alt="The same dashboard on a phone." width="22%">
+</p>
+
 > [!NOTE]
-> This project is in the planning stage. The features below describe version 1, and there is nothing to install yet.
+> This is a first build, tested only on made-up documents. Try it with samples before trusting it with real accounts.
+
+## Try it
+
+You need Python 3.11 or later.
+
+```bash
+git clone https://github.com/ritaireriy-wz/Nexus_invoice-receipt-extractor.git
+cd Nexus_invoice-receipt-extractor
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m app.seed                 # optional: a made-up business with six months of documents
+uvicorn app.main:app
+```
+
+Open http://localhost:8000. With the sample business, sign in as `owner@example.com`, `bookkeeper@example.com`, `staff@example.com` or `accountant@example.com`. The password is `sample-business`. These accounts are for your own computer only, so never run `app.seed` on a public site.
+
+Without the sample business, choose the sign-up link to create your own. A few made-up documents to upload are in [`samples/files`](samples/files).
+
+Settings are optional and listed in [`.env.example`](.env.example). The API is documented at http://localhost:8000/docs.
 
 ## Why it matters
 
@@ -31,7 +57,7 @@ At month end, a small business may have supplier invoices in email, WhatsApp and
 
 In Kenya those gaps can be expensive. KRA says business expense deductions [must be supported by valid electronic tax invoices](https://www.kra.go.ke/helping-tax-payers/faqs/learn-about-etims), with some exclusions. This project brings the gaps forward, so a business can call the supplier in time.
 
-## What it will do
+## What it does
 
 | | Feature | What you get |
 |:-:|---|---|
@@ -40,71 +66,91 @@ In Kenya those gaps can be expensive. KRA says business expense deductions [must
 | 🚩 | **Flag** | Missing eTIMS details, wrong totals and likely duplicates |
 | ✅ | **Approve** | The original beside the extracted fields, with a person making the decision |
 | 📊 | **See** | A dashboard of spending, missing tax details and documents waiting |
-| 📤 | **Export** | Excel and CSV first, then an accounting tool |
+| ↩️ | **Credit notes** | Linked to the original invoice, and taken off spending and VAT |
+| 👥 | **Permissions** | Owner, bookkeeper, staff and outside accountant see and do different things |
+| 📤 | **Export** | Excel and CSV |
 | 🕘 | **Trace** | A history of every edit, approval and export |
 
 ## How it works
 
-Version 1 is a web app for phones and computers. It works beside a business's accounting system and does not replace it.
+This is a web app for phones and computers. It works beside a business's accounting system and does not replace it.
 
 ```mermaid
 flowchart LR
     A[Upload] --> B[Read text<br/>or OCR]
-    B --> C[Extract fields<br/>with AI]
+    B --> C[Extract<br/>fields]
     C --> D[Check totals<br/>and eTIMS details]
     D --> E{Person<br/>reviews}
     E -- Correct --> D
     E -- Approve --> F[Approved<br/>records]
     F --> G[Dashboard]
-    F --> H[Excel, CSV or<br/>accounting tool]
+    F --> H[Excel or CSV]
 ```
 
 **Nothing is exported until a person approves it.** Missing values stay blank and are flagged, never invented.
 
-## Example result
+<p align="center">
+  <img src="docs/assets/review.png" alt="Review screen with the original invoice beside the extracted fields and a duplicate warning. All details are made up." width="90%">
+</p>
 
-This is an illustration of the planned output, using made-up data.
+## Choosing how documents are read
 
-```json
-{
-  "document_type": "invoice",
-  "supplier": { "name": "Sample Supplies", "kra_pin": "P000000000X" },
-  "invoice_number": "INV-0042",
-  "issue_date": "2026-12-12",
-  "currency": "KES",
-  "subtotal": 12500.00,
-  "vat": 2000.00,
-  "total": 14500.00,
-  "buyer_pin": null,
-  "evidence_status": "details_missing",
-  "flags": ["buyer_pin_missing"]
-}
+| `EXTRACTOR` | How it works | Cost | Where documents go |
+|---|---|---|---|
+| `local` (default) | OCR and layout rules on your own computer | Free | Nowhere |
+| `claude` | Claude reads each document into the same fields | Billed by Anthropic per page | Sent to Anthropic |
+
+The `claude` option needs an `ANTHROPIC_API_KEY`. It has been tested only against simulated replies, not yet with the real service.
+
+## Accuracy so far
+
+On 120 made-up documents, the `local` option read 956 of 960 key fields correctly (99.6%). The key fields are type, supplier, number, date, currency, subtotal, VAT and total. All four misses were a missing space in one supplier's name on scans.
+
+**Real invoices will score lower.** The reading rules were written against these same sample layouts, so this shows that the app works, not how it will do on layouts it has never seen. Measure it on your own anonymised documents before relying on it.
+
+```bash
+python -m samples.generate --count 120 --out samples/generated
+python -m app.evaluate samples/generated
 ```
 
-## Planned stack
+## Stack
 
 | Part | Choice |
 |---|---|
-| Web app and API | FastAPI |
-| Database | PostgreSQL |
-| PDF text and OCR | pypdfium2 and PaddleOCR |
-| Field extraction | Claude API with a fixed Pydantic schema |
+| Web app and API | FastAPI, with server-rendered pages |
+| Database | SQLite by default, or PostgreSQL |
+| PDF text and OCR | pypdfium2 and RapidOCR, which runs PaddleOCR models |
+| Field extraction | Local rules, or the Claude API with a fixed Pydantic schema |
 | Dashboards | Chart.js |
 | Spreadsheet export | openpyxl |
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+ruff check .
+```
+
+VAT rates and their dates are in `app/tax_rates.json`. Check them against KRA before each filing season.
 
 ## Roadmap
 
 - [x] Draft the requirements
-- [ ] **Extraction:** measure accuracy on a 100-document test set
-- [ ] **Service:** uploads, background processing, storage and sign-in
-- [ ] **Review, dashboard and export:** the first complete demo
-- [ ] **Pilot readiness:** history, retention, security and deployment
+- [x] **Extraction:** measure accuracy on 120 made-up documents
+- [ ] **Extraction:** measure accuracy on real, anonymised documents
+- [x] **Service:** uploads, background processing, storage and sign-in
+- [x] **Review, dashboard and export:** the first complete demo
+- [ ] **Pilot readiness:** retention settings, database migrations, a security review and deployment
 - [ ] **Accounting connection:** one tool, chosen with pilot customers
+- [ ] **WhatsApp intake:** send documents in by message
 
 ## Privacy and limits
 
 - Only synthetic or fully anonymised documents belong in this repository.
-- The planned design sends documents to an outside AI provider, and customers will be told which one.
+- Documents stay on the computer running the app unless you choose `EXTRACTOR=claude`, which sends them to Anthropic. Tell customers if you turn it on.
+- Run one copy of the app at a time. Documents are read by a background worker inside it, and two workers would read the same files twice.
+- Before putting it online, serve it over HTTPS and set `SECURE_COOKIES=true`.
 - The tool organises tax evidence. It does not issue eTIMS invoices, file returns or decide whether KRA will accept a claim.
 
 ---

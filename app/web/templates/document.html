@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block title %}{{ document.supplier_name or document.filename }}{% endblock %}
+{% block width %}full{% endblock %}
+{% macro field(name, type="text", extra="") %}
+<div class="field" data-field="{{ name }}"><label for="{{ name }}">{{ LABELS[name] }}</label>
+<input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ data[name] or '' }}" autocomplete="off" {{ extra | safe }}></div>
+{% endmacro %}
+{% macro select(name, options, blank) %}
+<div class="field" data-field="{{ name }}"><label for="{{ name }}">{{ LABELS[name] }}</label>
+<select id="{{ name }}" name="{{ name }}">{% if blank %}<option value="">{{ blank }}</option>{% endif %}
+{% for value, label in options %}<option value="{{ value }}" {% if value == data[name] %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+{% endmacro %}
+{% block content %}
+<div class="review">
+<section class="paper" aria-label="Original document">
+  {% for n in range(1, document.pages + 1) %}
+  <button type="button" class="sheet" data-zoom aria-label="Page {{ n }}, zoom in or out"><img src="/api/documents/{{ document.id }}/pages/{{ n }}" alt="Page {{ n }} of the original" {% if n > 1 %}loading="lazy"{% endif %}></button>
+  {% endfor %}
+</section>
+
+<section class="record">
+  <div class="heading"><h1 id="supplier-title">{{ document.supplier_name or document.filename }}</h1>{{ ui.status(document.status) }}</div>
+  <p class="source">{{ document.filename }}, uploaded by {{ document.uploader.name }} on {{ document.created_at | when }}. <a href="/api/documents/{{ document.id }}/original">Download original</a></p>
+
+{% if document.status in ("queued", "processing") %}
+  <p class="note" data-refresh>This document is being read. The page updates by itself.</p>
+{% elif document.status == "failed" %}
+  <div class="note bad"><p>This document could not be read after several tries. {{ document.error }}</p>
+    {% if member.can("upload") %}<button type="button" data-post="/api/documents/{{ document.id }}/retry">Try again</button>{% endif %}</div>
+{% else %}
+  <div class="evidence" id="evidence"></div>
+  <form id="review" autocomplete="off" data-id="{{ document.id }}" {% if not editable %}data-locked{% endif %}>
+  <fieldset {% if not editable %}disabled{% endif %}>
+    <h2>Document</h2>
+    <div class="grid">
+      {{ select("doc_type", DOC_TYPES.items(), None) }}
+      {{ field("number") }}
+      <div class="span">{{ field("supplier_name") }}</div>
+      {{ field("issue_date", "date") }}
+      {{ field("due_date", "date") }}
+      {% set choices = member.business.categories %}
+      {{ select("category", zip(choices, choices), "No category") }}
+      <div data-only="receipt">{{ field("payment_method") }}</div>
+      <div data-only="receipt">{{ field("mpesa_code") }}</div>
+    </div>
+
+    <div data-only="credit_note">
+      <h2>What this credits</h2>
+      <div class="grid">
+        {{ field("original_number") }}
+        {{ field("credit_reason") }}
+        <div class="field span" data-field="original_id"><label for="original">Linked invoice</label>
+          <select id="original">
+            <option value="">Not confirmed yet</option>
+            <option value="none" {% if document.original_not_held %}selected{% endif %}>The original isn't in the system</option>
+            {% for i in invoices %}<option value="{{ i.id }}" {% if i.id == document.original_id %}selected{% endif %}>{{ i.number or i.filename }}, {{ i.issue_date | day }}, {{ i.total | cents }}</option>{% endfor %}
+          </select>
+          {% if suggested and not document.original_id and editable %}
+          <p class="suggest">This looks like {{ suggested.number }} from {{ suggested.issue_date | day }}, total {{ suggested.total | cents }}. <button type="button" class="quiet" data-pick="{{ suggested.id }}">Confirm this invoice</button></p>
+          {% endif %}</div>
+      </div>
+    </div>
+
+    <h2>Amounts</h2>
+    <div class="grid amounts">
+      {{ field("currency", extra='maxlength="3"') }}
+      {{ field("subtotal", extra='inputmode="decimal"') }}
+      {{ field("discount", extra='inputmode="decimal"') }}
+      {{ field("vat", extra='inputmode="decimal"') }}
+      {{ field("total", extra='inputmode="decimal"') }}
+    </div>
+
+    <h2>Tax details</h2>
+    <div class="grid">
+      {{ field("supplier_pin", extra='maxlength="13"') }}
+      {{ field("buyer_pin", extra='maxlength="13"') }}
+      {{ field("etims_number") }}
+      {{ field("etims_time") }}
+      {{ select("exclusion_reason", zip(exclusions, exclusions), "Not excluded") }}
+      <div class="field" data-field="qr_url"><span class="label">KRA QR link</span>
+        {% if kra_link %}<a href="{{ kra_link }}" target="_blank" rel="noopener noreferrer">Open on KRA's website</a>
+        {% elif document.qr_url %}<span class="code">{{ document.qr_url }}</span>{% else %}<span>None found</span>{% endif %}</div>
+    </div>
+
+    <h2>Line items</h2>
+    <div class="field" data-field="line_items">
+      <table class="lines"><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th><th>VAT</th><th></th></tr></thead><tbody id="lines"></tbody></table>
+      {% if editable %}<button type="button" class="quiet" id="add-line">Add a line</button>{% endif %}
+    </div>
+  </fieldset>
+  </form>
+  <template id="line"><tr>
+    <td data-label="Description"><input data-part="description" aria-label="Description"></td>
+    <td data-label="Quantity"><input data-part="quantity" class="n" inputmode="decimal" aria-label="Quantity"></td>
+    <td data-label="Unit price"><input data-part="unit_price" class="n" inputmode="decimal" aria-label="Unit price"></td>
+    <td data-label="Amount"><input data-part="amount" class="n" inputmode="decimal" aria-label="Amount"></td>
+    <td data-label="VAT"><select data-part="vat_kind" aria-label="VAT rate"><option value="">Not shown</option>{% for k, v in VAT_KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></td>
+    <td>{% if editable %}<button type="button" class="quiet remove" aria-label="Remove this line" title="Remove this line">&times;</button>{% endif %}</td></tr></template>
+
+  {% if member.can("correct") %}
+  <section class="kra"><h2>Check with KRA</h2>
+    <p>{% if kra_link %}Open the QR link above, or use{% else %}Use{% endif %} the invoice number checker on <a href="https://itax.kra.go.ke" target="_blank" rel="noopener noreferrer">iTax</a>, then record what KRA showed.</p>
+    <div class="actions">{% for value, label in kra_results.items() %}<button type="button" class="quiet" data-post="/api/documents/{{ document.id }}/kra-check" data-body='{"result": "{{ value }}"}' {% if document.kra_result == value %}aria-pressed="true"{% endif %}>{{ label }}</button>{% endfor %}</div>
+    {% if document.kra_checked_at %}<p>Recorded by {{ document.kra_checked_by }}, {{ document.kra_checked_at | when }}.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <details class="past"><summary>History</summary>{{ ui.history_list(history) }}</details>
+
+  <div class="bar">
+    {% if editable and member.can("approve") %}
+      <span id="saved" role="status"></span><button type="button" id="approve" title="Ctrl + Enter">Approve</button>
+    {% elif final and member.can("approve") %}
+      <button type="button" class="quiet" data-post="/api/documents/{{ document.id }}/reopen">Reopen to make changes</button>
+    {% endif %}
+    {% if member.can("delete") %}<button type="button" class="quiet danger" data-delete="/api/documents/{{ document.id }}">Delete</button>{% endif %}
+  </div>
+{% endif %}
+</section>
+</div>
+<script type="application/json" id="document">{{ data | tojson }}</script>
+{% endblock %}
+{% block scripts %}{% if document.status not in ("queued", "processing", "failed") %}<script src="/static/review.js"></script>{% endif %}{% endblock %}

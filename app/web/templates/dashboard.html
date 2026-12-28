@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block title %}Dashboard, {{ member.business.name }}{% endblock %}
+{% block content %}
+{% set q = data.queue %}
+<div class="heading">
+  <h1>Purchases, {{ period.first | month }} to {{ period.last | month }}</h1>
+  {% if member.can("export") and data.documents %}
+  <div class="actions"><button type="button" data-export="xlsx">Download Excel</button>
+    <button type="button" class="quiet" data-export="csv">Download CSV</button></div>
+  {% endif %}
+</div>
+
+<form class="filters" method="get" action="/">
+  <label>From <input type="month" name="from" value="{{ period.first }}" required></label>
+  <label>To <input type="month" name="to" value="{{ period.last }}" required></label>
+  <label>Supplier <select name="supplier"><option value="">All suppliers</option>
+    {% for s in suppliers %}<option {% if s == period.supplier %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Category <select name="category"><option value="">All categories</option>
+    {% for c in categories %}<option {% if c == period.category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <button class="quiet">Show</button>
+</form>
+
+{% macro queue() %}
+<section class="queue" aria-label="Waiting for you">
+  <a href="/documents?show=review"><b>{{ q.waiting }}</b> waiting for review</a>
+  <a href="/documents?show=review" class="{{ 'warn' if q.duplicates }}"><b>{{ q.duplicates }}</b> possible duplicate{{ '' if q.duplicates == 1 else 's' }}</a>
+  {% if q.reading %}<a href="/documents?show=reading"><b>{{ q.reading }}</b> being read</a>{% endif %}
+  {% if q.failed %}<a href="/documents?show=failed" class="warn"><b>{{ q.failed }}</b> could not be read</a>{% endif %}
+  <span><b>{{ q.next_vat_date | day }}</b> next VAT return, in {{ q.days_to_vat }} day{{ '' if q.days_to_vat == 1 else 's' }}</span>
+</section>
+{% endmacro %}
+
+{% macro money() %}
+<div class="lead">
+  <section class="slip" aria-label="Approved purchases">
+    <h2>Approved purchases</h2>
+    <dl>
+      <div><dt>Invoices and receipts</dt><dd>{{ data.bought | money }}</dd></div>
+      <div><dt>Less credit notes</dt><dd>{{ "-" if data.credits }}{{ data.credits | money }}</dd></div>
+      <div class="sum"><dt>Purchases, KSh</dt><dd>{{ data.purchases | money }}</dd></div>
+      <div><dt>VAT included</dt><dd>{{ data.vat | money }}</dd></div>
+      <div><dt>Documents</dt><dd>{{ data.documents }}</dd></div>
+    </dl>
+    {% for o in data.other_currencies %}
+    <p>Also {{ o.currency }} {{ o.total | money }} on {{ o.documents }} document{{ '' if o.documents == 1 else 's' }}, not included above.</p>
+    {% endfor %}
+  </section>
+  <section class="gaps">
+    <h2>Missing eTIMS details</h2>
+    {% if data.missing.documents %}
+    <p class="figure"><b>KSh {{ data.missing.total | whole }}</b> of purchases lack at least one detail. That includes KSh {{ data.missing.vat | whole }} of VAT.</p>
+    <ul class="ranked">
+      {% for g in data.missing.suppliers[:6] %}
+      <li><a href="/documents?{{ {'supplier': g.supplier, 'evidence': 'missing', 'show': 'approved', 'from': period.first, 'to': period.last} | urlencode }}">
+        <span>{{ g.supplier }}</span><span>{{ g.documents }} document{{ '' if g.documents == 1 else 's' }}</span><b>{{ g.total | whole }}</b>
+        <progress max="{{ data.missing.suppliers[0].total }}" value="{{ g.total }}" aria-hidden="true"></progress></a></li>
+      {% endfor %}
+    </ul>
+    <p><a href="/suppliers">See what to ask each supplier for</a></p>
+    {% else %}<p>Every approved purchase in this period has its supplier PIN, your PIN, KRA invoice number and QR link.</p>{% endif %}
+  </section>
+</div>
+{% endmacro %}
+
+{% if not has_documents %}
+<section class="empty"><h2>Start with one invoice</h2>
+  <p>Upload a supplier invoice or a photo of a receipt. Once you approve it, your spending and any missing tax details appear here.</p>
+  {% if member.can("upload") %}<a class="button" href="/upload">Upload documents</a>{% endif %}</section>
+{% else %}
+{% if member.role == "bookkeeper" %}{{ queue() }}{{ money() }}{% else %}{{ money() }}{{ queue() }}{% endif %}
+
+{% macro chart(id, title, rows, wide=False) %}
+<section class="chart {{ 'wide' if wide }}">
+  <h2>{{ title }}</h2>
+  {% if rows | selectattr("total") | list %}
+  <div class="canvas" data-chart="{{ id }}"><canvas role="img" aria-label="{{ title }}. The same figures are in the table below."></canvas></div>
+  <details><summary>Show as a table</summary>
+    <table><thead><tr><th>{{ "Month" if wide else "Name" }}</th><th class="n">KSh</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ (r.name | month) if wide else r.name }}</td><td class="n">{{ r.total | money }}</td></tr>{% endfor %}
+    </tbody></table></details>
+  {% else %}<p>No approved purchases in this period.</p>{% endif %}
+</section>
+{% endmacro %}
+<div class="charts">
+  {{ chart("by_month", "Purchases by month", data.by_month, True) }}
+  {{ chart("by_supplier", "Purchases by supplier", data.by_supplier) }}
+  {{ chart("by_category", "Purchases by category", data.by_category) }}
+</div>
+
+{% set t = data.time_saved %}
+<section class="saved"><h2>Time saved</h2>
+{% if t.hours is not none %}
+<p>About <b>{{ t.hours }} hours</b> on {{ t.documents }} documents. Typing one in by hand took you {{ t.by_hand }} seconds, and reviewing one takes {{ t.with_review }}. These are your own timings, so treat it as an estimate.</p>
+{% elif t.timed < t.needed %}
+<p>Baseline needed. Time {{ t.needed }} documents by hand to see this figure; you have done {{ t.timed }}. <a href="/settings#timings">Add a timing</a></p>
+{% else %}<p>Approve a few documents to see this figure.</p>{% endif %}
+</section>
+{% endif %}
+<script type="application/json" id="figures">{{ {"by_month": data.by_month, "by_supplier": data.by_supplier, "by_category": data.by_category} | plain | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/chart.umd.min.js"></script><script src="/static/dashboard.js"></script>{% endblock %}

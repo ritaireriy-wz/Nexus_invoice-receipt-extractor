@@ -1,0 +1,274 @@
+"""The pages people see. They only read; every change goes through the API."""
+
+from decimal import Decimal
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app import documents, reports, team
+from app.api import full, history, period_from_query
+from app.auth import Member, current_member, find_member, require
+from app.checks import DOC_TYPES, EXCLUSIONS, FINAL, LABELS, evidence_parts
+from app.config import NAIROBI, get_settings
+from app.db import session_dependency
+from app.models import Document, ManualTiming, Membership
+from app.money import format_cents
+from app.permissions import ROLES
+from app.tax import VAT_KINDS, is_kra_link
+
+router = APIRouter(include_in_schema=False)
+Db = Depends(session_dependency)
+PAGE_SIZE = 50
+STATUSES = {
+    "queued": "Queued",
+    "processing": "Reading",
+    "needs_review": "Needs review",
+    "approved": "Approved",
+    "exported": "Exported",
+    "failed": "Failed",
+}
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def month_name(text: str) -> str:
+    return f"{MONTHS[int(text[5:]) - 1]} {text[:4]}"
+
+
+def when(value) -> str:
+    return (
+        "" if not value else f"{day(value.astimezone(NAIROBI))}, {value.astimezone(NAIROBI):%H:%M}"
+    )
+
+
+def day(value) -> str:
+    return f"{value.day} {MONTHS[value.month - 1]} {value.year}" if value else ""
+
+
+def plain(value):
+    """Decimals as numbers, for the charts. The page's own text keeps the exact figures."""
+    if isinstance(value, dict):
+        return {k: plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [plain(v) for v in value]
+    return float(value) if isinstance(value, Decimal) else value
+
+
+templates = Jinja2Templates(Path(__file__).parent / "templates")
+templates.env.filters |= {
+    "cents": format_cents,
+    "money": lambda v: f"{v:,.2f}",
+    "whole": lambda v: f"{v:,.0f}",
+    "day": day,
+    "when": when,
+    "month": month_name,
+    "plain": plain,
+}
+templates.env.globals |= {
+    "STATUSES": STATUSES,
+    "DOC_TYPES": DOC_TYPES,
+    "LABELS": LABELS,
+    "ROLES": ROLES,
+    "VAT_KINDS": VAT_KINDS,
+    "zip": zip,
+}
+
+
+def page(request: Request, name: str, member: Member | None = None, **values):
+    return templates.TemplateResponse(request, name, {"member": member, **values})
+
+
+def error_page(request: Request, status: int, message: str):
+    return templates.TemplateResponse(
+        request, "error.html", {"member": None, "message": message}, status_code=status
+    )
+
+
+@router.get("/sign-in")
+def sign_in_page(request: Request, session: Session = Db):
+    if find_member(request, session):
+        return RedirectResponse("/", status_code=303)
+    return page(request, "sign_in.html", signup=get_settings().allow_signup)
+
+
+@router.get("/sign-up")
+def sign_up_page(request: Request):
+    if not get_settings().allow_signup:
+        return RedirectResponse("/sign-in", status_code=303)
+    return page(request, "sign_up.html", min_password=team.MIN_PASSWORD)
+
+
+@router.get("/")
+def dashboard_page(
+    request: Request,
+    period=Depends(period_from_query),
+    member: Member = Depends(current_member),
+    session: Session = Db,
+):
+    if not member.can("dashboard"):
+        return RedirectResponse("/documents", status_code=303)
+    suppliers, categories = reports.filter_choices(session, member.business.id)
+    has_documents = session.scalar(
+        select(Document.id).where(Document.business_id == member.business.id).limit(1)
+    )
+    return page(
+        request,
+        "dashboard.html",
+        member,
+        data=reports.dashboard(session, member.business, period),
+        period=period,
+        suppliers=suppliers,
+        categories=categories,
+        has_documents=bool(has_documents),
+    )
+
+
+@router.get("/documents")
+def documents_page(
+    request: Request,
+    show: str = "all",
+    supplier: str | None = None,
+    evidence: str | None = None,
+    first: str | None = Query(None, alias="from"),
+    last: str | None = Query(None, alias="to"),
+    number: int = Query(1, alias="page", ge=1, le=100_000),
+    member: Member = Depends(current_member),
+    session: Session = Db,
+):
+    base = select(Document).where(Document.business_id == member.business.id)
+    if not member.can("view_all"):
+        base = base.where(Document.uploaded_by == member.user.id)
+    if supplier:
+        base = base.where(Document.supplier_name == supplier)
+    if evidence in reports.EVIDENCE:
+        base = base.where(Document.evidence == evidence)
+        if evidence == "missing":
+            base = base.where(Document.doc_type != "credit_note")
+    if first:
+        base = base.where(Document.issue_month >= first)
+    if last:
+        base = base.where(Document.issue_month <= last)
+    groups = {
+        "all": tuple(STATUSES),
+        "review": ("needs_review",),
+        "approved": FINAL,
+        "reading": ("queued", "processing"),
+        "failed": ("failed",),
+    }
+    show = show if show in groups else "all"
+    counts = dict(
+        session.execute(
+            base.with_only_columns(Document.status, func.count()).group_by(Document.status)
+        ).all()
+    )
+    query = base.where(Document.status.in_(groups[show])).order_by(Document.created_at.desc())
+    found = session.scalars(query.offset((number - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1)).all()
+    return page(
+        request,
+        "documents.html",
+        member,
+        documents=found[:PAGE_SIZE],
+        parts={d.id: evidence_parts(d, member.business) for d in found},
+        more=len(found) > PAGE_SIZE,
+        number=number,
+        show=show,
+        counts={name: sum(counts.get(s, 0) for s in group) for name, group in groups.items()},
+        supplier=supplier,
+        evidence=evidence,
+        first=first,
+        last=last,
+    )
+
+
+@router.get("/upload")
+def upload_page(request: Request, member: Member = Depends(require("upload"))):
+    return page(request, "upload.html", member, limit=get_settings().max_upload_mb)
+
+
+@router.get("/documents/{document_id}")
+def document_page(
+    document_id: str,
+    request: Request,
+    member: Member = Depends(current_member),
+    session: Session = Db,
+):
+    document = documents.get_document(session, member, document_id)
+    return page(
+        request,
+        "document.html",
+        member,
+        document=document,
+        data=_json_ready(full(session, member, document)),
+        editable=member.can("correct") and document.status == "needs_review",
+        suggested=documents.suggested_original(session, document),
+        invoices=_supplier_invoices(session, document),
+        exclusions=EXCLUSIONS,
+        kra_results=documents.KRA_RESULTS,
+        kra_link=document.qr_url if is_kra_link(document.qr_url) else None,
+        history=history(session, member.business.id, document.id),
+        final=document.status in FINAL,
+    )
+
+
+def _json_ready(data: dict) -> dict:
+    return {k: v.isoformat() if hasattr(v, "isoformat") else v for k, v in data.items()}
+
+
+def _supplier_invoices(session: Session, document: Document) -> list[Document]:
+    """Invoices a credit note could belong to, from the same supplier."""
+    if document.supplier_pin:
+        same = Document.supplier_pin == document.supplier_pin
+    else:
+        same = Document.supplier_name == document.supplier_name
+    return list(
+        session.scalars(
+            select(Document)
+            .where(
+                Document.business_id == document.business_id,
+                Document.id != document.id,
+                Document.doc_type.in_(("invoice", "receipt")),
+                same,
+            )
+            .order_by(Document.issue_date.desc())
+            .limit(100)
+        )
+    )
+
+
+@router.get("/suppliers")
+def suppliers_page(
+    request: Request, member: Member = Depends(require("view_all")), session: Session = Db
+):
+    groups = reports.suppliers_to_chase(session, member.business)
+    return page(request, "suppliers.html", member, groups=groups)
+
+
+@router.get("/settings")
+def settings_page(
+    request: Request, member: Member = Depends(current_member), session: Session = Db
+):
+    timings = session.scalar(
+        select(func.count()).where(ManualTiming.business_id == member.business.id)
+    )
+    others = session.scalars(
+        select(Membership).where(
+            Membership.user_id == member.user.id,
+            Membership.active.is_(True),
+            Membership.business_id != member.business.id,
+        )
+    ).all()
+    owner = member.can("manage")
+    return page(
+        request,
+        "settings.html",
+        member,
+        people=team.people(session, member.business.id) if owner else [],
+        history=history(session, member.business.id, limit=40) if owner else [],
+        timings=timings,
+        timings_needed=get_settings().timings_needed,
+        others=others,
+        min_password=team.MIN_PASSWORD,
+    )

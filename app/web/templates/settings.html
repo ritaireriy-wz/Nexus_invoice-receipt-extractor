@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block title %}Settings{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+{% if member.can("manage") %}
+<section><h2>Business</h2>
+<form method="post" data-api="/api/business" data-method="PATCH" data-then="/settings" data-lists="categories">
+  <label>Business name <input name="name" value="{{ member.business.name }}" required maxlength="200"></label>
+  <label>Business KRA PIN <small>Compared with the buyer PIN on every document.</small><input name="kra_pin" value="{{ member.business.kra_pin or '' }}" maxlength="13"></label>
+  <label>Expense categories <small>One on each line.</small><textarea name="categories" rows="8">{{ member.business.categories | join("\n") }}</textarea></label>
+  <label class="check"><input type="checkbox" name="separate_approver" {% if member.business.separate_approver %}checked{% endif %}> A different person must approve each document</label>
+  <p class="problem" hidden></p><button>Save changes</button>
+</form></section>
+
+<section><h2>People</h2>
+<ul class="people">{% for m in people %}
+  <li><span><b>{{ m.user.name }}</b><small>{{ m.user.email }}</small></span>
+    <select data-role="{{ m.id }}" aria-label="Role for {{ m.user.name }}">{% for k, v in ROLES.items() %}<option value="{{ k }}" {% if m.role == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <button type="button" class="quiet danger" data-delete="/api/people/{{ m.id }}" data-confirm="Remove access">Remove</button></li>{% endfor %}</ul>
+<details><summary>What each role can do</summary><ul class="roles">
+  <li><b>Staff</b> upload documents and see their own.</li>
+  <li><b>Bookkeepers</b> see everything, correct, approve and export.</li>
+  <li><b>Owners</b> do all of that, and also delete documents, manage people and change settings.</li>
+  <li><b>External accountants</b> see everything and export, but change nothing.</li></ul></details>
+<h3>Add someone</h3>
+<form method="post" id="add-person" class="inline">
+  <label>Name <input name="name" required maxlength="120"></label>
+  <label>Email <input name="email" type="email" required></label>
+  <label>Role <select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  <p class="problem" hidden></p><button>Add person</button>
+</form><p id="first-password" class="note" hidden></p></section>
+{% endif %}
+
+{% if member.can("correct") %}
+<section id="timings"><h2>Time taken by hand</h2>
+<p>Time how long you take to type a document into your books without this tool. After {{ timings_needed }} timings, the dashboard estimates the time saved. You have recorded {{ timings }}.</p>
+<form method="post" data-api="/api/timings" data-then="/settings#timings" data-numbers="seconds" class="inline">
+  <label>Seconds for one document <input name="seconds" type="number" min="5" max="3600" required></label>
+  <p class="problem" hidden></p><button>Add timing</button></form></section>
+{% endif %}
+
+{% if others %}<section><h2>Your other businesses</h2><div class="actions">{% for m in others %}<button type="button" class="quiet" data-post="/api/switch/{{ m.business_id }}" data-then="/">{{ m.business.name }}</button>{% endfor %}</div></section>{% endif %}
+
+<section><h2>Your password</h2>
+<form method="post" data-api="/api/password" data-then="/settings" class="inline">
+  <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+  <label>New password <input name="new" type="password" autocomplete="new-password" minlength="{{ min_password }}" required></label>
+  <p class="problem" hidden></p><button>Change password</button></form>
+<p class="signout"><button type="button" class="quiet" data-sign-out>Sign out</button></p></section>
+{% if member.can("manage") %}<section><details class="past"><summary>Recent history for the business</summary>{{ ui.history_list(history) }}</details></section>{% endif %}
+{% endblock %}

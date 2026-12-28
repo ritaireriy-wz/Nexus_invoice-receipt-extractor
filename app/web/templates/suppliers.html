@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Suppliers to contact{% endblock %}
+{% block content %}
+<h1>Suppliers to contact</h1>
+{% if groups %}
+<p class="intro">These documents are missing eTIMS details. Ask each supplier for a corrected invoice before the VAT return is due. Documents that are not approved yet are included here, but the dashboard leaves them out.</p>
+{% for g in groups %}
+<section class="chase">
+  <div class="heading"><h2>{{ g.supplier }}</h2><b>{% for currency, total in g.totals.items() if total %}{{ currency }} {{ total | cents }}{{ ", " if not loop.last }}{% endfor %}</b></div>
+  <ul>{% for item in g.documents %}{% set d = item.document %}
+    <li><a href="/documents/{{ d.id }}">{{ d.number or d.filename }}</a>
+      <span>{{ d.issue_date | day }}</span><span class="n">{{ d.total | cents }}</span>
+      <span class="need">Missing: {{ item.missing | join(", ") }}{% if d.status not in ("approved", "exported") %} <span class="status needs_review">Not approved yet</span>{% endif %}</span></li>{% endfor %}</ul>
+</section>
+{% endfor %}
+{% else %}
+<section class="empty"><h2>No one to contact</h2><p>Every invoice and receipt has its eTIMS details, or has been marked as excluded.</p></section>
+{% endif %}
+{% endblock %}
