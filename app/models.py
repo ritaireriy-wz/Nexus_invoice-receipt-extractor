@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -142,6 +143,18 @@ class Document(Base):
         order_by="LineItem.position", cascade="all, delete-orphan"
     )
     uploader: Mapped[User] = relationship(foreign_keys=[uploaded_by])
+
+
+class StoredFile(Base):
+    """An original or a page image, when files are kept in the database."""
+
+    __tablename__ = "stored_files"
+    __table_args__ = (UniqueConstraint("document_id", "name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(20))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class LineItem(Base):

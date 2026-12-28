@@ -16,6 +16,7 @@
 <p align="center">
   <a href="#why-it-matters">Why</a> ·
   <a href="#try-it">Try it</a> ·
+  <a href="#put-a-demo-online-with-vercel">Host it</a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#example-result">Example</a> ·
@@ -93,11 +94,30 @@ flowchart LR
   <img src="docs/assets/review.png" alt="Review screen with the original invoice beside the extracted fields and a duplicate warning. All details are made up." width="90%">
 </p>
 
+## Put a demo online with Vercel
+
+The app is ready for [Vercel](https://vercel.com). Netlify can't host it, because Netlify's functions don't run Python.
+
+1. [Import this repository](https://vercel.com/new) in Vercel. Before you select Deploy, add an environment variable called `DEMO_PASSWORD`, with a password of at least 10 characters that you choose.
+2. Open the project's **Storage** tab, add a **Neon** Postgres database in the **Frankfurt** region, and connect it to the project. Until you do, the site shows a page called "Connect a database".
+3. Open **Deployments** and redeploy the latest one. The build creates the tables and adds the sample business, which takes a few minutes the first time.
+
+Sign in as `owner@example.com` with the password you chose. On Vercel the app changes some defaults:
+
+- Files are kept in the database, because nothing written to disk lasts there.
+- Each document is read during its upload, because there is no background worker.
+- Files can be up to 4 MB. Larger photos are made smaller in the browser before they are sent.
+- Strangers can't sign up. Set `ALLOW_SIGNUP=true` to change that.
+
+The first visit after a quiet spell is slower while the app starts. Vercel's free Hobby plan is [for personal or non-commercial use only](https://vercel.com/terms), so you need a paid plan to use the app with customers.
+
+**Keep real customer documents off the demo.** Retention settings and a security review come first.
+
 ## Choosing how documents are read
 
 | `EXTRACTOR` | How it works | Cost | Where documents go |
 |---|---|---|---|
-| `local` (default) | OCR and layout rules on your own computer | Free | Nowhere |
+| `local` (default) | OCR and layout rules inside the app | Free | Nowhere else |
 | `claude` | Claude reads each document into the same fields | Billed by Anthropic per page | Sent to Anthropic |
 
 The `claude` option needs an `ANTHROPIC_API_KEY`. It has been tested only against simulated replies, not yet with the real service.
@@ -148,9 +168,8 @@ VAT rates and their dates are in `app/tax_rates.json`. Check them against KRA be
 ## Privacy and limits
 
 - Only synthetic or fully anonymised documents belong in this repository.
-- Documents stay on the computer running the app unless you choose `EXTRACTOR=claude`, which sends them to Anthropic. Tell customers if you turn it on.
-- Run one copy of the app at a time. Documents are read by a background worker inside it, and two workers would read the same files twice.
-- Before putting it online, serve it over HTTPS and set `SECURE_COOKIES=true`.
+- Documents stay with the app and its database unless you choose `EXTRACTOR=claude`, which sends them to Anthropic. Tell customers if you turn it on.
+- On your own server, run one copy of the app at a time. Documents are read by a background worker inside it, and two workers would read the same files twice. Serve it over HTTPS and set `SECURE_COOKIES=true`.
 - The tool organises tax evidence. It does not issue eTIMS invoices, file returns or decide whether KRA will accept a claim.
 
 ---
