@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "parts.html" as ui with context %}
+{% block title %}Documents{% endblock %}
+{% macro link(name, page=1) %}/documents?{{ {'show': name, 'supplier': supplier or '', 'evidence': evidence or '', 'from': first or '', 'to': last or '', 'page': page} | urlencode }}{% endmacro %}
+{% block content %}
+<div class="heading"><h1>{% if supplier %}{{ supplier }}{% else %}Documents{% endif %}</h1>
+  {% if member.can("upload") %}<a class="button" href="/upload">Upload documents</a>{% endif %}</div>
+{% if supplier or evidence or first or last %}
+<p class="filtered">Showing {{ "documents with missing eTIMS details" if evidence == "missing" else "some documents" }}{% if first and last %} from {{ first | month }} to {{ last | month }}{% endif %}. <a href="/documents">Show all documents</a></p>
+{% endif %}
+<nav class="tabs" aria-label="Filter by status">
+{% for name, label in (("all", "All"), ("review", "Needs review"), ("approved", "Approved"), ("reading", "Being read"), ("failed", "Failed")) %}
+{% if counts[name] or name in ("all", "review", "approved") %}<a href="{{ link(name) }}" {% if show == name %}aria-current="page"{% endif %}>{{ label }} <span>{{ counts[name] }}</span></a>{% endif %}
+{% endfor %}
+</nav>
+{% if documents %}
+<table class="list" {% if counts.reading %}data-refresh{% endif %}>
+  <thead><tr><th>Supplier</th><th>Number</th><th>Date</th><th class="n">Total</th><th>eTIMS details</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for d in documents %}
+  <tr>
+    <td class="main"><a href="/documents/{{ d.id }}">{{ d.supplier_name or d.filename }}</a>{% if d.doc_type not in (None, "invoice") %}<small>{{ DOC_TYPES[d.doc_type] }}</small>{% endif %}</td>
+    <td>{{ d.number or "" }}</td>
+    <td>{{ d.issue_date | day }}</td>
+    <td class="n">{% if d.total is not none %}{{ "-" if d.doc_type == "credit_note" }}{% if d.currency not in (None, "KES") %}{{ d.currency }} {% endif %}{{ d.total | cents }}{% endif %}</td>
+    <td>{% if d.evidence == "excluded" %}Excluded{% elif d.evidence != "not_checked" %}{{ ui.strip(parts[d.id]) }}{% endif %}</td>
+    <td>{{ ui.status(d.status) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="key">The four boxes are supplier PIN, your PIN, KRA invoice number and KRA QR link. An open box is missing.</p>
+<nav class="pager" aria-label="Pages">{% if number > 1 %}<a href="{{ link(show, number - 1) }}">Newer</a>{% endif %}{% if more %}<a href="{{ link(show, number + 1) }}">Older</a>{% endif %}</nav>
+{% else %}
+<section class="empty"><h2>No documents here</h2>
+<p>{% if show == "review" %}Everything has been reviewed.{% else %}Upload an invoice or receipt to get started.{% endif %}</p></section>
+{% endif %}
+{% endblock %}

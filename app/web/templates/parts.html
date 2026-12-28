@@ -1,0 +1,18 @@
+{% macro status(value) %}<span class="status {{ value }}">{{ STATUSES[value] }}</span>{% endmacro %}
+
+{% macro strip(parts) %}
+<span class="strip" role="img" aria-label="eTIMS details: {% for p in parts %}{{ p.name }} {{ 'found' if p.ok else 'missing' }}{{ ', ' if not loop.last }}{% endfor %}">
+{%- for p in parts %}<i class="{{ 'ok' if p.ok else 'gap' }}" title="{{ p.name }}: {{ 'found' if p.ok else 'missing' }}"></i>{% endfor -%}
+</span>
+{% endmacro %}
+
+{% macro history_list(entries) %}
+<ol class="history">
+{% for e in entries %}
+  <li><b>{{ e.action }}</b>{% if e.field %} <span>{{ e.field }}</span>{% endif %}
+    {% if e.old or e.new %}<span class="change">{% if e.old %}<del>{{ e.old }}</del>{% endif %}{% if e.new %} <ins>{{ e.new }}</ins>{% endif %}</span>{% endif %}
+    <small>{{ e.who }}, {{ e.at | when }}</small></li>
+{% else %}<li>Nothing yet.</li>
+{% endfor %}
+</ol>
+{% endmacro %}

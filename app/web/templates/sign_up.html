@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Set up your business{% endblock %}
+{% block width %}door{% endblock %}
+{% block content %}
+<img src="/static/icon.svg" alt="" width="52" height="52">
+<h1>Set up your business</h1>
+<form method="post" data-api="/api/sign-up" data-then="/upload">
+  <label>Business name <input name="business" autocomplete="organization" required maxlength="200"></label>
+  <label>Business KRA PIN <small>Used to check that suppliers put the right PIN on your invoices. You can add it later.</small>
+    <input name="kra_pin" maxlength="13" autocapitalize="characters" autocomplete="off"></label>
+  <label>Your name <input name="name" autocomplete="name" required maxlength="120"></label>
+  <label>Email <input name="email" type="email" autocomplete="username" required></label>
+  <label>Password <small>At least {{ min_password }} characters.</small>
+    <input name="password" type="password" autocomplete="new-password" required minlength="{{ min_password }}"></label>
+  <p class="problem" hidden></p>
+  <button>Create account</button>
+</form>
+<p>Already have an account? <a href="/sign-in">Sign in</a></p>
+{% endblock %}
