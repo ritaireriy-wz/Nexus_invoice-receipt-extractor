@@ -39,10 +39,13 @@ In Kenya those gaps can be expensive. KRA says business expense deductions [must
 | 🔎 | **Extract** | Supplier, KRA PIN, dates, VAT, totals and line items |
 | 🚩 | **Flag** | Missing eTIMS details, wrong totals and likely duplicates |
 | ✅ | **Approve** | The original beside the extracted fields, with a person making the decision |
-| 📊 | **Export** | Excel and CSV first, then an accounting tool |
+| 📊 | **See** | A dashboard of spending, missing tax details and documents waiting |
+| 📤 | **Export** | Excel and CSV first, then an accounting tool |
 | 🕘 | **Trace** | A history of every edit, approval and export |
 
 ## How it works
+
+Version 1 is a web app for phones and computers. It works beside a business's accounting system and does not replace it.
 
 ```mermaid
 flowchart LR
@@ -51,7 +54,9 @@ flowchart LR
     C --> D[Check totals<br/>and eTIMS details]
     D --> E{Person<br/>reviews}
     E -- Correct --> D
-    E -- Approve --> F[Excel, CSV or<br/>accounting tool]
+    E -- Approve --> F[Approved<br/>records]
+    F --> G[Dashboard]
+    F --> H[Excel, CSV or<br/>accounting tool]
 ```
 
 **Nothing is exported until a person approves it.** Missing values stay blank and are flagged, never invented.
@@ -84,6 +89,7 @@ This is an illustration of the planned output, using made-up data.
 | Database | PostgreSQL |
 | PDF text and OCR | pypdfium2 and PaddleOCR |
 | Field extraction | Claude API with a fixed Pydantic schema |
+| Dashboards | Chart.js |
 | Spreadsheet export | openpyxl |
 
 ## Roadmap
@@ -91,7 +97,7 @@ This is an illustration of the planned output, using made-up data.
 - [x] Draft the requirements
 - [ ] **Extraction:** measure accuracy on a 100-document test set
 - [ ] **Service:** uploads, background processing, storage and sign-in
-- [ ] **Review and export:** the first complete demo
+- [ ] **Review, dashboard and export:** the first complete demo
 - [ ] **Pilot readiness:** history, retention, security and deployment
 - [ ] **Accounting connection:** one tool, chosen with pilot customers
 
