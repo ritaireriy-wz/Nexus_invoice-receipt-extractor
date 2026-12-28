@@ -1,0 +1,166 @@
+"use strict";
+
+/** Calls the API. Throws an Error whose `fields` holds any per-field messages. */
+async function api(path, method = "POST", body) {
+  const options = { method, headers: {} };
+  if (body instanceof FormData) {
+    options.body = body;
+  } else if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error("No connection. Check your internet and try again.");
+  }
+  if (response.status === 401 && !location.pathname.startsWith("/sign")) {
+    location.href = "/sign-in";
+  }
+  if (response.ok) return response;
+  const detail = (await response.json().catch(() => ({}))).detail;
+  if (typeof detail === "string") throw new Error(detail);
+  if (Array.isArray(detail)) throw new Error("Check what you entered and try again.");
+  const error = new Error(
+    detail ? Object.values(detail).join(" ") : "Something went wrong. Try again in a moment.",
+  );
+  error.fields = detail || {};
+  throw error;
+}
+
+let noticeTimer;
+function notify(message) {
+  const notice = document.getElementById("notice");
+  notice.textContent = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (notice.textContent = ""), 6000);
+}
+
+function go(target) {
+  if (!target) return location.reload();
+  const url = new URL(target, location.href);
+  // Setting the same address with a # would only scroll, so reload to show the change.
+  const same = url.pathname === location.pathname && url.search === location.search;
+  location.href = url.href;
+  if (same) location.reload();
+}
+
+function formValues(form) {
+  const values = Object.fromEntries(new FormData(form));
+  for (const box of form.querySelectorAll("input[type=checkbox]")) values[box.name] = box.checked;
+  for (const name of (form.dataset.lists || "").split(" ").filter(Boolean)) {
+    values[name] = values[name].split("\n");
+  }
+  for (const name of (form.dataset.numbers || "").split(" ").filter(Boolean)) {
+    values[name] = Number(values[name]);
+  }
+  return values;
+}
+
+async function sendForm(form, path, method, done) {
+  const problem = form.querySelector(".problem");
+  const button = form.querySelector("button");
+  problem.hidden = true;
+  button.disabled = true;
+  try {
+    await done(await api(path, method, formValues(form)));
+  } catch (error) {
+    problem.textContent = error.message;
+    problem.hidden = false;
+  }
+  button.disabled = false;
+}
+
+for (const form of document.querySelectorAll("form[data-api]")) {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendForm(form, form.dataset.api, form.dataset.method, () => go(form.dataset.then));
+  });
+}
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  try {
+    if ("signOut" in button.dataset) {
+      await api("/api/sign-out");
+      location.href = "/sign-in";
+    } else if (button.dataset.post) {
+      const body = button.dataset.body ? JSON.parse(button.dataset.body) : undefined;
+      button.disabled = true;
+      await api(button.dataset.post, "POST", body);
+      go(button.dataset.then);
+    } else if (button.dataset.delete) {
+      // The first press asks, the second one deletes.
+      if (!button.dataset.sure) {
+        const label = button.textContent;
+        button.dataset.sure = "1";
+        button.textContent = button.dataset.confirm || "Delete for good";
+        setTimeout(() => {
+          delete button.dataset.sure;
+          button.textContent = label;
+        }, 5000);
+        return;
+      }
+      button.disabled = true;
+      await api(button.dataset.delete, "DELETE");
+      go(button.dataset.delete.includes("/documents/") ? "/documents" : null);
+    } else if (button.dataset.export) {
+      await download(button);
+    } else if ("zoom" in button.dataset) {
+      button.classList.toggle("zoomed");
+    }
+  } catch (error) {
+    button.disabled = false;
+    notify(error.message);
+  }
+});
+
+async function download(button) {
+  button.disabled = true;
+  const query = new URLSearchParams(location.search);
+  query.set("format", button.dataset.export);
+  for (const name of ["from", "to"]) {
+    if (!query.get(name)) query.set(name, document.querySelector(`.filters [name=${name}]`).value);
+  }
+  const response = await api(`/api/export?${query}`);
+  const name = response.headers.get("Content-Disposition").match(/filename="(.+)"/)[1];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  button.disabled = false;
+  notify(`Downloaded ${name}`);
+}
+
+for (const choice of document.querySelectorAll("select[data-role]")) {
+  const before = choice.value;
+  choice.addEventListener("change", async () => {
+    try {
+      await api(`/api/people/${choice.dataset.role}`, "PATCH", { role: choice.value });
+      location.reload();
+    } catch (error) {
+      choice.value = before;
+      notify(error.message);
+    }
+  });
+}
+
+const addPerson = document.getElementById("add-person");
+addPerson?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  sendForm(addPerson, "/api/people", "POST", async (response) => {
+    const { first_password: password } = await response.json();
+    const note = document.getElementById("first-password");
+    const email = addPerson.elements.email.value;
+    note.textContent = password
+      ? `${email} can now sign in with this first password: ${password} Copy it now, because it is shown once. They can change it in Settings.`
+      : `${email} already had an account and can now open this business.`;
+    note.hidden = false;
+    addPerson.reset();
+  });
+});
+
+if (document.querySelector("[data-refresh]")) setTimeout(() => location.reload(), 4000);
