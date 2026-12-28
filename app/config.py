@@ -32,7 +32,7 @@ class Settings(BaseSettings):
 
     # Vercel sets VERCEL=1. It changes the defaults to those above.
     hosted: bool = Field(False, validation_alias="VERCEL")
-    # The password for the sample accounts on a hosted demo. Also shows a "made-up data" notice.
+    # The password for the sample accounts on a hosted demo.
     demo_password: str = ""
 
     data_dir: Path = Path("data")

@@ -79,6 +79,15 @@ for (const form of document.querySelectorAll("form[data-api]")) {
   });
 }
 
+const menu = document.getElementById("menu");
+document.querySelector("[data-menu]")?.addEventListener("click", () => menu.showModal());
+menu?.addEventListener("click", (event) => {
+  // The dialog itself is only clicked through the dimmed page beside the drawer.
+  if (event.target === menu || event.target.closest("[data-close-menu], a")) menu.close();
+});
+// Turning a tablet can bring back the full menu, so don't leave the drawer over it.
+matchMedia("(min-width: 60.01rem)").addEventListener("change", (wide) => wide.matches && menu?.close());
+
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;

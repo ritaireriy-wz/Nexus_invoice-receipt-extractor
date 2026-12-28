@@ -12,20 +12,31 @@
 <a class="skip" href="#main">Skip to content</a>
 {% if member %}
 {% set path = request.url.path %}
+{% set links %}
+  {% if member.can("dashboard") %}<a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Dashboard</a>{% endif %}
+  <a href="/documents" {% if path.startswith("/documents") %}aria-current="page"{% endif %}>Documents</a>
+  {% if member.can("upload") %}<a href="/upload" {% if path == "/upload" %}aria-current="page"{% endif %}>Upload</a>{% endif %}
+  {% if member.can("view_all") %}<a href="/suppliers" {% if path == "/suppliers" %}aria-current="page"{% endif %}>Suppliers</a>{% endif %}
+  <a href="/settings" {% if path == "/settings" %}aria-current="page"{% endif %}>Settings</a>
+{% endset %}
+{% set who %}<span>{{ member.user.name }}, {{ ROLES[member.role] | lower }}</span>
+  <button type="button" class="quiet" data-sign-out>Sign out</button>{% endset %}
 <header class="top">
+  <button type="button" class="icon" data-menu aria-label="Open menu" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="28" height="28"><span>{{ member.business.name }}</span></a>
-  <nav aria-label="Main">
-    {% if member.can("dashboard") %}<a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Dashboard</a>{% endif %}
-    <a href="/documents" {% if path.startswith("/documents") %}aria-current="page"{% endif %}>Documents</a>
-    {% if member.can("upload") %}<a href="/upload" {% if path == "/upload" %}aria-current="page"{% endif %}>Upload</a>{% endif %}
-    {% if member.can("view_all") %}<a href="/suppliers" {% if path == "/suppliers" %}aria-current="page"{% endif %}>Suppliers</a>{% endif %}
-    <a href="/settings" {% if path == "/settings" %}aria-current="page"{% endif %}>Settings</a>
-  </nav>
-  <div class="who"><span>{{ member.user.name }}, {{ ROLES[member.role] | lower }}</span>
-    <button type="button" class="quiet" data-sign-out>Sign out</button></div>
+  <nav aria-label="Main">{{ links }}</nav>
+  <div class="who">{{ who }}</div>
 </header>
+<dialog id="menu" aria-label="Menu">
+  <div class="drawer">
+    <button type="button" class="icon" data-close-menu aria-label="Close menu">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <nav aria-label="Main">{{ links }}</nav>
+    <div class="who">{{ who }}</div>
+  </div>
+</dialog>
 {% endif %}
-{% if demo %}<p class="demo">This is a demo with made-up data. Please don't upload real invoices or receipts.</p>{% endif %}
 <main id="main" class="{% block width %}{% endblock %}">
 {% block content %}{% endblock %}
 </main>
