@@ -1,6 +1,7 @@
 """The JSON API. The web pages use it for every change, so permissions live in one place."""
 
 import re
+from datetime import date
 from typing import Literal
 from urllib.parse import quote
 
@@ -9,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import documents, reports, storage, team, worker
+from app import documents, reports, scheduled, storage, team, worker
 from app.auth import (
     Member,
     check_password,
@@ -54,6 +55,21 @@ class Approval(BaseModel):
 
 class KraCheck(BaseModel):
     result: Literal["valid", "not_found", "different"]
+
+
+Every = Literal["daily", "weekly", "two_weeks", "monthly"]
+ReportName = Literal["spending", "missing", "vat", "waiting"]
+
+
+class Schedule(BaseModel):
+    spending: Every | Literal["off"] | None = None
+    missing: Every | Literal["off"] | None = None
+    vat: Every | Literal["off"] | None = None
+    waiting: Every | Literal["off"] | None = None
+    spending_email: bool | None = None
+    missing_email: bool | None = None
+    vat_email: bool | None = None
+    waiting_email: bool | None = None
 
 
 class NewPerson(BaseModel):
@@ -432,6 +448,73 @@ def export(
     }[format]
     headers = {"Content-Disposition": f'attachment; filename="{name}"'}
     return Response(content, media_type=media, headers=headers)
+
+
+# Reports on a schedule
+
+
+def span_from_query(
+    name: ReportName,
+    every: Every | None = None,
+    on: date | None = Query(None, ge=date(2000, 1, 1)),
+    member: Member = Depends(require("dashboard")),
+    session: Session = Db,
+) -> scheduled.Span:
+    """The period holding the date `on`. Without one, the latest period that has ended."""
+    if not every:
+        chosen = scheduled.get_schedule(session, member.business.id)[name].every
+        every = "weekly" if chosen == "off" else chosen
+    if not on:
+        return scheduled.latest(every)
+    return scheduled.span_of(every, min(on, reports.today()))
+
+
+@router.get("/reports", tags=["Reports"])
+def due_reports(member: Member = Depends(require("dashboard")), session: Session = Db):
+    """The latest report of each kind on the business's schedule."""
+    return {
+        "schedule": scheduled.get_schedule(session, member.business.id),
+        "reports": scheduled.due_reports(session, member),
+    }
+
+
+@router.patch("/reports/schedule", tags=["Reports"])
+def change_schedule(
+    body: Schedule, member: Member = Depends(require("manage")), session: Session = Db
+):
+    scheduled.set_schedule(session, member, body.model_dump(exclude_none=True))
+    return {"ok": True}
+
+
+@router.get("/reports/{name}", tags=["Reports"])
+def report(
+    name: ReportName,
+    span=Depends(span_from_query),
+    member: Member = Depends(require("dashboard")),
+    session: Session = Db,
+):
+    data = scheduled.build(session, member.business, name, span)
+    data["documents"] = [
+        {
+            "id": d.id,
+            "supplier_name": d.supplier_name,
+            "number": d.number,
+            "issue_date": d.issue_date,
+            "currency": d.currency,
+            "doc_type": d.doc_type,
+            "total": format_cents(d.total),
+        }
+        for d in data["documents"]
+    ]
+    return data
+
+
+@router.post("/reports/{name}/seen", tags=["Reports"])
+def report_seen(
+    name: ReportName, member: Member = Depends(require("dashboard")), session: Session = Db
+):
+    scheduled.mark_seen(session, member, name)
+    return {"ok": True}
 
 
 # Settings

@@ -14,6 +14,7 @@
 {% set path = request.url.path %}
 {% set links %}
   {% if member.can("dashboard") %}<a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Dashboard</a>{% endif %}
+  {% if member.can("dashboard") %}<a href="/reports" {% if path.startswith("/reports") %}aria-current="page"{% endif %}>Reports</a>{% endif %}
   <a href="/documents" {% if path.startswith("/documents") %}aria-current="page"{% endif %}>Documents</a>
   {% if member.can("upload") %}<a href="/upload" {% if path == "/upload" %}aria-current="page"{% endif %}>Upload</a>{% endif %}
   {% if member.can("view_all") %}<a href="/suppliers" {% if path == "/suppliers" %}aria-current="page"{% endif %}>Suppliers</a>{% endif %}

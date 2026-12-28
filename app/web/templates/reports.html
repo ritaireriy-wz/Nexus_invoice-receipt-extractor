@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+{% if due %}
+<ul class="due">
+{% for r in due %}
+  <li><h2><a href="/reports/{{ r.report }}">{{ r.title }}</a>{% if r.new %} <span class="new">New</span>{% endif %}</h2>
+    <p>{{ span_name(r.first, r.last) }}</p>
+    <p class="big">{% if r.headline.money %}KSh {{ r.headline.value | money }}{% else %}{{ r.headline.value }}{% endif %}</p>
+    <p><small>{{ r.headline.label }}{% if r.compared %}. {{ r.compared }}{% endif %}</small></p>
+    <p><small>Next report on {{ r.next | day }}</small></p></li>
+{% endfor %}
+</ul>
+{% elif schedule.values() | map(attribute="every") | reject("equalto", "off") | list %}
+<section class="empty"><h2>Your first reports are on the way</h2><p>Upload an invoice or receipt and approve it. Reports are built from approved documents.</p></section>
+{% else %}
+<section class="empty"><h2>All reports are off</h2><p>{% if member.can("manage") %}Choose how often you want each one below.{% else %}The owner can switch them on.{% endif %}</p></section>
+{% endif %}
+
+<section id="schedule"><h2>How often reports arrive</h2>
+{% if member.can("manage") %}
+<p>Each report appears here the morning after its period ends. Weeks run from Monday to Sunday. Emails go out between 7 and 8 in the morning.</p>
+{% if not can_email %}<p class="suggest">Email isn't set up on this site yet. Your choices are saved, and emails start once it is.</p>{% endif %}
+<form class="schedule" method="post" data-api="/api/reports/schedule" data-method="PATCH" data-then="/reports">
+  {% for name, kind in kinds.items() %}
+  <div><label>{{ kind.title }} <small>{{ kind.about }}</small>
+    <select name="{{ name }}">{% for key, text in FREQUENCIES.items() %}<option value="{{ key }}" {% if schedule[name].every == key %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="{{ name }}_email" {% if schedule[name].email %}checked{% endif %}> Also email it to owners</label></div>
+  {% endfor %}
+  <p class="problem" hidden></p><button>Save schedule</button>
+</form>
+{% else %}
+<ul>{% for name, kind in kinds.items() %}<li>{{ kind.title }}: {{ FREQUENCIES[schedule[name].every] | lower }}{{ ", also emailed to owners" if schedule[name].email }}</li>{% endfor %}</ul>
+<p>Only an owner can change this.</p>
+{% endif %}
+</section>
+{% endblock %}
