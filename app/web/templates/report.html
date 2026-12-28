@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ data.title }}, {{ span_name(data.first, data.last) }}{% endblock %}
+{% macro amount(f) %}{% if f.money %}{{ f.value | money }}{% else %}{{ f.value }}{% endif %}{% endmacro %}
+{% macro link(s, every=None) %}/reports/{{ data.report }}?{{ {'every': every or s.every, 'on': s.first} | urlencode }}{% endmacro %}
+{% block content %}
+<p><a href="/reports">All reports</a></p>
+<h1>{{ data.title }}, {{ span_name(data.first, data.last) }}{% if not data.finished %} so far{% endif %}</h1>
+<p>{{ about }}</p>
+<nav class="tabs" aria-label="Period length">
+{% for key, text in (("daily", "Day"), ("weekly", "Week"), ("two_weeks", "Two weeks"), ("monthly", "Month")) %}
+<a href="/reports/{{ data.report }}?every={{ key }}" {% if data.every == key %}aria-current="page"{% endif %}>{{ text }}</a>
+{% endfor %}
+</nav>
+<nav class="steps" aria-label="Other periods"><a href="{{ link(span.before) }}">Earlier: {{ span_name(span.before.first, span.before.last) }}</a>
+  {% if after %}<a href="{{ link(after) }}">Later: {{ span_name(after.first, after.last) }}</a>{% endif %}</nav>
+
+<div class="report">
+<section class="headline wide"><h2>{{ data.headline.label }}</h2>
+  <p class="big">{% if data.headline.money %}KSh {% endif %}{{ amount(data.headline) }}</p>
+  {% if data.compared %}<p>{{ data.compared }}</p>{% endif %}
+  <dl>{% for f in data.figures %}<div><dt>{{ f.label }}{{ ", KSh" if f.money }}</dt><dd>{{ amount(f) }}</dd></div>{% endfor %}</dl>
+  {% for note in data.notes %}<p class="need">{{ note }}</p>{% endfor %}
+</section>
+
+{% if data.count and data.by_day %}
+<section class="chart wide"><h2>Spending by day</h2>
+  <div class="canvas" data-chart="by_day"><canvas role="img" aria-label="Spending by day. The same figures are in the table below."></canvas></div>
+  <details><summary>Show as a table</summary><table><thead><tr><th>Day</th><th class="n">KSh</th></tr></thead><tbody>
+  {% for r in data.by_day %}<tr><td>{{ span_name(r.name, r.name) }}</td><td class="n">{{ r.total | money }}</td></tr>{% endfor %}
+  </tbody></table></details></section>
+{% endif %}
+
+{% for list in data.lists if list.rows %}
+<section class="{{ 'wide' if data.lists | length == 1 }}"><h2>{{ list.title }}</h2>
+  <ul class="ranked">{% for r in list.rows %}
+    <li><span>{{ r.name }}</span><span>{{ r.documents }} document{{ '' if r.documents == 1 else 's' }}</span><b>{{ r.total | money }}</b>
+      <progress max="{{ [list.rows[0].total, 1] | max }}" value="{{ [r.total, 0] | max }}" aria-hidden="true"></progress></li>{% endfor %}
+  </ul></section>
+{% endfor %}
+
+<section class="wide"><h2>Documents</h2>
+{% if data.documents %}
+  <table class="list"><thead><tr><th>Supplier</th><th>Number</th><th>Date</th><th class="n">Total</th></tr></thead><tbody>
+  {% for d in data.documents %}<tr>
+    <td class="main"><a href="/documents/{{ d.id }}">{{ d.supplier_name or d.filename }}</a>{% if d.doc_type not in (None, "invoice") %}<small>{{ DOC_TYPES[d.doc_type] }}</small>{% endif %}</td>
+    <td>{{ d.number or "" }}</td><td>{{ d.issue_date | day }}</td>
+    <td class="n">{% if d.total is not none %}{{ "-" if d.doc_type == "credit_note" }}{% if d.currency not in (None, "KES") %}{{ d.currency }} {% endif %}{{ d.total | cents }}{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+  {% if data.count > data.documents | length %}<p>Showing the latest {{ data.documents | length }} of {{ data.count }}. The totals include them all.</p>{% endif %}
+{% else %}<p>{% if data.report == "waiting" %}Nothing uploaded by the end of this period is still waiting.{% elif data.report == "missing" %}No approved purchase in this period is missing a detail.{% else %}No approved documents are dated in this period.{% endif %}</p>{% endif %}
+</section>
+</div>
+<script type="application/json" id="figures">{{ {"by_day": data.by_day} | plain | tojson }}</script>
+{% endblock %}
+{% block scripts %}{% if data.count and data.by_day %}<script src="/static/vendor/chart.umd.min.js"></script><script src="/static/dashboard.js"></script>{% endif %}
+{% if opens_new %}<script src="/static/report.js" data-report="{{ data.report }}"></script>{% endif %}{% endblock %}

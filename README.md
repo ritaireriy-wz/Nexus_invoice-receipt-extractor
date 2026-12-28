@@ -67,6 +67,7 @@ In Kenya those gaps can be expensive. KRA says business expense deductions [must
 | 🚩 | **Flag** | Missing eTIMS details, wrong totals and likely duplicates |
 | ✅ | **Approve** | The original beside the extracted fields, with a person making the decision |
 | 📊 | **See** | A dashboard of spending, missing tax details and documents waiting |
+| 🗓️ | **Report** | Spending, missing tax details, VAT and waiting documents, as often as the owner chooses, in the app and by email |
 | ↩️ | **Credit notes** | Linked to the original invoice, and taken off spending and VAT |
 | 👥 | **Permissions** | Owner, bookkeeper, staff and outside accountant see and do different things |
 | 📤 | **Export** | Excel and CSV |
@@ -112,6 +113,31 @@ Sign in as `owner@example.com` with the password you chose. On Vercel the app ch
 The first visit after a quiet spell is slower while the app starts. Vercel's free Hobby plan is [for personal or non-commercial use only](https://vercel.com/terms), so you need a paid plan to use the app with customers.
 
 **Keep real customer documents off the demo.** Retention settings and a security review come first.
+
+## Reports
+
+The owner opens **Reports** and chooses how often each one arrives: every day, week, two weeks or month, or never. A new report is marked on the dashboard until it has been opened. Any day, week or month can also be looked up at any time.
+
+| Report | What it shows |
+|---|---|
+| Spending | What was spent, by day, supplier and category, compared with the period before |
+| Missing eTIMS details | Purchases lacking a detail, and which suppliers to contact |
+| VAT on purchases | VAT paid, and how much of it is on purchases missing a detail |
+| Documents waiting | Uploads that nobody has approved yet |
+
+Totals follow the dashboard: approved documents only, less credit notes, by the date on the document.
+
+### Sending reports by email
+
+Each report has its own switch for email. Emails go to the business's owners and need a sending account. A Gmail account is enough to start with. For customers, use an address on your own domain with a sending service.
+
+1. In the Google account that will send them, turn on 2-Step Verification, then create an [app password](https://myaccount.google.com/apppasswords).
+2. In Vercel, open **Settings**, then **Environment Variables**, and add these for **Production**: `SMTP_USER` (the Gmail address), `SMTP_PASSWORD` (the app password) and `CRON_SECRET` (a long random text of letters and numbers).
+3. Redeploy. Emails then go out once a day, between 7 and 8 in the morning in Nairobi.
+
+The sample accounts have made-up addresses, so they are skipped. To receive a report yourself, add yourself as an owner under **Settings** with your real email address.
+
+For another provider, also set `SMTP_HOST`, `SMTP_PORT` and `MAIL_FROM`. On your own server, set the same values except `CRON_SECRET`, add `SITE_URL`, and run `python -m app.mailer` every morning.
 
 ## Choosing how documents are read
 

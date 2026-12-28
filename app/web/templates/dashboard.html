@@ -11,6 +11,8 @@
   {% endif %}
 </div>
 
+{% if new_reports %}<p class="fresh"><a href="/reports">{{ new_reports | length }} new report{{ '' if new_reports | length == 1 else 's' }}</a> {{ new_reports | map(attribute="title") | join(", ") }}</p>{% endif %}
+
 <form class="filters" method="get" action="/">
   <label>From <input type="month" name="from" value="{{ period.first }}" required></label>
   <label>To <input type="month" name="to" value="{{ period.last }}" required></label>

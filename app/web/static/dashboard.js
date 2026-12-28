@@ -6,6 +6,7 @@ const colour = (name) => styles.getPropertyValue(name).trim();
 const exact = new Intl.NumberFormat("en-KE", { minimumFractionDigits: 2 });
 const short = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const month = new Intl.DateTimeFormat("en-GB", { month: "short" });
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 
 Chart.defaults.font.family = '"Hanken Grotesk", system-ui, sans-serif';
 Chart.defaults.font.size = 13;
@@ -18,6 +19,8 @@ const amounts = {
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
     const across = chart.options.indexAxis === "y";
+    // A month of days leaves no room for the amounts. The table below the chart has them.
+    if (!across && chart.chartArea.width / chart.data.labels.length < 38) return;
     ctx.save();
     ctx.fillStyle = colour("--ink");
     ctx.font = `600 12px ${Chart.defaults.font.family}`;
@@ -34,6 +37,14 @@ const amounts = {
   },
 };
 
+/** A month such as "2026-12", or a day such as "2026-12-28", on two lines. Brief gives the day alone. */
+function dateLabel(name, brief = false) {
+  if (name.length === 7) return [month.format(new Date(`${name}-15`)), name.slice(0, 4)];
+  const day = new Date(`${name}T12:00`);
+  if (brief) return [String(day.getDate())];
+  return [weekday.format(day), `${day.getDate()} ${month.format(day)}`];
+}
+
 function wrap(text) {
   const lines = [""];
   for (const word of text.split(" ")) {
@@ -47,7 +58,7 @@ document.fonts.ready.then(() => {
   for (const holder of document.querySelectorAll("[data-chart]")) {
     const name = holder.dataset.chart;
     const rows = figures[name];
-    const across = name !== "by_month";
+    const across = !["by_month", "by_day"].includes(name);
     const values = {
       grid: { color: colour("--line"), drawTicks: false },
       border: { display: false },
@@ -58,7 +69,7 @@ document.fonts.ready.then(() => {
     new Chart(holder.querySelector("canvas"), {
       type: "bar",
       data: {
-        labels: rows.map((r) => (across ? wrap(r.name) : [month.format(new Date(`${r.name}-15`)), r.name.slice(0, 4)])),
+        labels: rows.map((r) => (across ? wrap(r.name) : dateLabel(r.name, rows.length > 14))),
         datasets: [
           {
             data: rows.map((r) => r.total),
@@ -80,7 +91,7 @@ document.fonts.ready.then(() => {
           tooltip: {
             displayColors: false,
             callbacks: {
-              title: ([item]) => (across ? rows[item.dataIndex].name : item.chart.data.labels[item.dataIndex].join(" ")),
+              title: ([item]) => (across ? rows[item.dataIndex].name : dateLabel(rows[item.dataIndex].name).join(" ")),
               label: (item) => `KSh ${exact.format(item.raw)}`,
             },
           },

@@ -15,6 +15,7 @@ from app import worker
 from app.api import router as api
 from app.config import get_settings
 from app.db import get_engine
+from app.mailer import router as mailer
 from app.web.pages import error_page
 from app.web.pages import router as pages
 
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
         return error_page(request, error.status_code, str(message))
 
     app.include_router(api)
+    app.include_router(mailer)
     app.include_router(pages)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
