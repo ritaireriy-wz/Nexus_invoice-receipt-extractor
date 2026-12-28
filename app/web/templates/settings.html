@@ -48,6 +48,6 @@
   <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
   <label>New password <input name="new" type="password" autocomplete="new-password" minlength="{{ min_password }}" required></label>
   <p class="problem" hidden></p><button>Change password</button></form>
-<p class="signout"><button type="button" class="quiet" data-sign-out>Sign out</button></p></section>
+</section>
 {% if member.can("manage") %}<section><details class="past"><summary>Recent history for the business</summary>{{ ui.history_list(history) }}</details></section>{% endif %}
 {% endblock %}
