@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
@@ -15,9 +15,11 @@ def get_engine():
     sqlite = settings.db_url.startswith("sqlite")
     if sqlite:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
+    # Pooled connections, such as Neon's, can't keep prepared statements.
+    options = {"check_same_thread": False, "timeout": 30} if sqlite else {"prepare_threshold": None}
     engine = create_engine(
         settings.db_url,
-        connect_args={"check_same_thread": False, "timeout": 30} if sqlite else {},
+        connect_args=options,
         pool_pre_ping=not sqlite,
     )
     if sqlite:
@@ -27,7 +29,11 @@ def get_engine():
             connection.execute("PRAGMA journal_mode=WAL")
             connection.execute("PRAGMA foreign_keys=ON")
 
-    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        if not sqlite:
+            # Several copies may start at once, and only one should create the tables.
+            connection.execute(text("SELECT pg_advisory_xact_lock(20261228)"))
+        Base.metadata.create_all(connection)
     return engine
 
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
@@ -18,7 +18,8 @@ from app.db import get_engine
 from app.web.pages import error_page
 from app.web.pages import router as pages
 
-STATIC = Path(__file__).parent / "web" / "static"
+WEB = Path(__file__).parent / "web"
+STATIC = WEB / "static"
 CONTENT_POLICY = (
     "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; "
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -42,6 +43,8 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    if settings.hosted and not settings.database_url:
+        return _without_database()
     app = FastAPI(
         title="Invoice and receipt extractor",
         version="0.1.0",
@@ -60,7 +63,10 @@ def create_app() -> FastAPI:
         # FastAPI's own API documentation page loads its viewer from another site.
         if request.url.path != "/docs":
             response.headers["Content-Security-Policy"] = CONTENT_POLICY
-        if not request.url.path.startswith("/static"):
+        if request.url.path.startswith("/static"):
+            # A host's content network may keep these until the next deployment.
+            response.headers["Cache-Control"] = "public, max-age=300, s-maxage=86400"
+        else:
             response.headers.setdefault("Cache-Control", "no-store")
         return response
 
@@ -87,6 +93,18 @@ def create_app() -> FastAPI:
     app.include_router(api)
     app.include_router(pages)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    return app
+
+
+def _without_database() -> FastAPI:
+    """A hosted copy can't keep anything until a database is connected, so it says how to."""
+    app = FastAPI(openapi_url=None)
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.api_route("/{path:path}", methods=["GET", "POST"])
+    def connect_database(path: str):
+        return FileResponse(WEB / "templates" / "connect_database.html", status_code=503)
+
     return app
 
 

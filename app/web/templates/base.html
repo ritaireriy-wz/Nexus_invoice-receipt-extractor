@@ -25,6 +25,7 @@
     <button type="button" class="quiet" data-sign-out>Sign out</button></div>
 </header>
 {% endif %}
+{% if demo %}<p class="demo">This is a demo with made-up data. Please don't upload real invoices or receipts.</p>{% endif %}
 <main id="main" class="{% block width %}{% endblock %}">
 {% block content %}{% endblock %}
 </main>
