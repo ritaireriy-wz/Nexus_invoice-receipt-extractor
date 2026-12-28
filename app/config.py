@@ -50,6 +50,19 @@ class Settings(BaseSettings):
     # When off, run python -m app.worker yourself. A hosted copy reads during the upload instead.
     run_worker: bool = True
 
+    # Emailed reports. They stay off until the account and its password are set.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    # The address reports come from, when it isn't the account itself.
+    mail_from: str = ""
+    # Vercel sends this with its daily call, so nobody else can set off the emails.
+    cron_secret: str = ""
+    # The site's own address, for links in emails.
+    site_url: str = ""
+    vercel_address: str = Field("", validation_alias="VERCEL_PROJECT_PRODUCTION_URL")
+
     max_upload_mb: int = 20
     max_pages: int = 20
     max_attempts: int = 3
@@ -65,6 +78,16 @@ class Settings(BaseSettings):
                 if name not in self.model_fields_set:
                     setattr(self, name, value)
         return self
+
+    @property
+    def can_email(self) -> bool:
+        return bool(self.smtp_user and self.smtp_password)
+
+    @property
+    def address(self) -> str:
+        if self.site_url or not self.vercel_address:
+            return (self.site_url or "http://localhost:8000").rstrip("/")
+        return f"https://{self.vercel_address}"
 
     @property
     def db_url(self) -> str:

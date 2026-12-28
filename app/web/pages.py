@@ -1,5 +1,6 @@
 """The pages people see. They only read; every change goes through the API."""
 
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -9,8 +10,8 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import documents, reports, team
-from app.api import full, history, period_from_query
+from app import documents, reports, scheduled, team
+from app.api import ReportName, full, history, period_from_query, span_from_query
 from app.auth import Member, current_member, find_member, require
 from app.checks import DOC_TYPES, EXCLUSIONS, FINAL, LABELS, evidence_parts
 from app.config import NAIROBI, get_settings
@@ -31,6 +32,7 @@ STATUSES = {
     "exported": "Exported",
     "failed": "Failed",
 }
+WEEKDAYS = "Mon Tue Wed Thu Fri Sat Sun".split()
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 
@@ -48,12 +50,28 @@ def day(value) -> str:
     return f"{value.day} {MONTHS[value.month - 1]} {value.year}" if value else ""
 
 
+def span_name(first: date, last: date) -> str:
+    """Such as "21 to 27 Dec 2026", "28 Dec 2026 to 3 Jan 2027" or "Dec 2026"."""
+    if first == last:
+        return f"{WEEKDAYS[first.weekday()]} {day(first)}"
+    if first.day == 1 and first.month == last.month and last.day > 27:
+        return month_name(f"{first:%Y-%m}")
+    start = day(first)
+    if first.year == last.year:
+        start = start[:-5]
+        if first.month == last.month:
+            start = str(first.day)
+    return f"{start} to {day(last)}"
+
+
 def plain(value):
     """Decimals as numbers, for the charts. The page's own text keeps the exact figures."""
     if isinstance(value, dict):
         return {k: plain(v) for k, v in value.items()}
     if isinstance(value, list):
         return [plain(v) for v in value]
+    if isinstance(value, date):
+        return value.isoformat()
     return float(value) if isinstance(value, Decimal) else value
 
 
@@ -73,6 +91,8 @@ templates.env.globals |= {
     "LABELS": LABELS,
     "ROLES": ROLES,
     "VAT_KINDS": VAT_KINDS,
+    "FREQUENCIES": scheduled.FREQUENCIES,
+    "span_name": span_name,
     "zip": zip,
 }
 
@@ -123,6 +143,51 @@ def dashboard_page(
         suppliers=suppliers,
         categories=categories,
         has_documents=bool(has_documents),
+        new_reports=[r for r in scheduled.due_reports(session, member) if r["new"]],
+    )
+
+
+@router.get("/reports")
+def reports_page(
+    request: Request, member: Member = Depends(require("dashboard")), session: Session = Db
+):
+    due = scheduled.due_reports(session, member)
+    for item in due:
+        span = scheduled.Span(item["every"], item["first"], item["last"])
+        built = scheduled.build(session, member.business, item["report"], span)
+        item |= {"headline": built["headline"], "compared": built["compared"]}
+    return page(
+        request,
+        "reports.html",
+        member,
+        due=due,
+        kinds=scheduled.KINDS,
+        can_email=get_settings().can_email,
+        schedule=scheduled.get_schedule(session, member.business.id),
+    )
+
+
+@router.get("/reports/{name}")
+def report_page(
+    name: ReportName,
+    request: Request,
+    span=Depends(span_from_query),
+    member: Member = Depends(require("dashboard")),
+    session: Session = Db,
+):
+    due = {r["report"]: r for r in scheduled.due_reports(session, member)}.get(name)
+    return page(
+        request,
+        "report.html",
+        member,
+        data=scheduled.build(session, member.business, name, span),
+        about=scheduled.KINDS[name].about,
+        span=span,
+        after=None if span.last >= reports.today() else span.after,
+        # Opening the newest scheduled report clears its "New" mark.
+        opens_new=bool(
+            due and due["new"] and (due["every"], due["last"]) == (span.every, span.last)
+        ),
     )
 
 

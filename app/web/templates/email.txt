@@ -1,0 +1,12 @@
+{% autoescape false %}Reports for {{ business.name }}
+{% for r in reports %}
+{{ r.title }}, {{ span_name(r.first, r.last) }}
+{{ r.headline.label }}: {% if r.headline.money %}KSh {{ r.headline.value | money }}{% else %}{{ r.headline.value }}{% endif %}
+{% if r.compared %}{{ r.compared }}
+{% endif %}{% for f in r.figures %}{{ f.label }}: {% if f.money %}KSh {{ f.value | money }}{% else %}{{ f.value }}{% endif %}
+{% endfor %}{% for note in r.notes %}{{ note }}
+{% endfor %}Open the report: {{ links[loop.index0] }}
+{% endfor %}
+You get this because you are an owner of {{ business.name }}.
+Change which reports are emailed: {{ site }}/reports
+{% endautoescape %}
