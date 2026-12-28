@@ -2,9 +2,9 @@
 
 import re
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -173,7 +173,7 @@ def upload(
         except FileProblem as problem:
             session.rollback()
             results.append({"file": name, "error": str(problem)})
-    worker.wake.set()
+    worker.new_work()
     return {"files": results}
 
 
@@ -303,7 +303,7 @@ def retry_document(
     document_id: str, member: Member = Depends(require("upload")), session: Session = Db
 ):
     documents.retry(session, member, documents.get_document(session, member, document_id))
-    worker.wake.set()
+    worker.new_work()
     return {"ok": True}
 
 
@@ -335,8 +335,8 @@ def page_image(
     if not 1 <= number <= document.pages:
         raise HTTPException(404, "Page not found.")
     headers = {"Cache-Control": "private, max-age=3600"}
-    return FileResponse(
-        storage.page_image(document, number), media_type="image/jpeg", headers=headers
+    return Response(
+        storage.page_image(session, document, number), media_type="image/jpeg", headers=headers
     )
 
 
@@ -346,10 +346,10 @@ def original_file(
 ):
     """Always a download, so nothing inside an uploaded file can run on this site."""
     document = documents.get_document(session, member, document_id)
-    return FileResponse(
-        storage.original(document),
+    return Response(
+        storage.original(session, document),
         media_type="application/octet-stream",
-        filename=document.filename,
+        headers={"Content-Disposition": f"attachment; filename*=utf-8''{quote(document.filename)}"},
     )
 
 
