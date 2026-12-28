@@ -175,6 +175,43 @@ progress::-moz-progress-bar { background: var(--amber); border-radius: 3px; }
 summary { cursor: pointer; color: var(--leaf-dark); font-weight: 600; width: fit-content; }
 .saved { margin-top: 2rem; }
 
+/* Reports */
+
+.fresh { margin: 0.75rem 0 0; padding: 0.6rem 1rem; background: #d8efe5; border-radius: 4px; max-width: none; }
+.fresh a { font-weight: 700; margin-right: 0.5rem; }
+.due { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.25rem; margin: 1.25rem 0 2.5rem; padding: 0; list-style: none; }
+.due li { position: relative; padding: 1.25rem 1.5rem; background: var(--paper); border-radius: 4px; }
+.due a { color: var(--ink); text-decoration: none; }
+.due a::after { content: ""; position: absolute; inset: 0; }
+.due li:hover a { text-decoration: underline; }
+.due p { margin: 0.35rem 0 0; }
+.due .big, .headline .big { font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.new { margin-left: 0.4rem; padding: 0.1rem 0.6rem; border-radius: 99px; background: var(--leaf-dark); color: #fff; font-size: 0.875rem; font-weight: 600; }
+.schedule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.5rem; max-width: 48rem; margin-top: 1rem; }
+.schedule .check { margin-top: 0.5rem; }
+.schedule .problem, .schedule button { grid-column: 1 / -1; justify-self: start; }
+.steps { display: flex; justify-content: space-between; gap: 1rem; margin: 1rem 0; }
+.steps a:last-child:not(:first-child) { text-align: right; }
+.report { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.report > section { padding: 1.25rem 1.5rem; background: var(--paper); border-radius: 4px; min-width: 0; }
+.report > .wide { grid-column: 1 / -1; }
+.headline dl { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 1rem 0 0; }
+.headline dt { font-size: 0.875rem; color: var(--muted); }
+.headline dd { margin: 0; font-weight: 600; text-align: left; }
+.ranked li { display: grid; grid-template-columns: 1fr auto 8rem; gap: 0 1rem; padding: 0.45rem 0; }
+.ranked li:has(> a) { display: block; padding: 0; }
+.report .ranked { margin-bottom: 0; }
+.report progress::-webkit-progress-value { background: var(--leaf); }
+.report progress::-moz-progress-bar { background: var(--leaf); }
+.report .list th:first-child, .report .list td:first-child { padding-left: 0; }
+@media (max-width: 60rem) { .report { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 44rem) {
+  .schedule { grid-template-columns: minmax(0, 1fr); }
+  .report > section { padding: 1rem; }
+  .ranked li { grid-template-columns: 1fr auto; }
+  .report .list tr { padding: 0.8rem 0; }
+}
+
 /* Tables and lists */
 
 table { border-collapse: collapse; width: 100%; }

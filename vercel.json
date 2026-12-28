@@ -3,6 +3,7 @@
   "framework": "fastapi",
   "buildCommand": "python -m app.prepare",
   "regions": ["fra1"],
+  "crons": [{ "path": "/api/cron/reports", "schedule": "0 4 * * *" }],
   "functions": {
     "app/main.py": {
       "maxDuration": 300,

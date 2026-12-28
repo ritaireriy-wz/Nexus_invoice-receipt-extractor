@@ -186,6 +186,39 @@ class HistoryEntry(Base):
     new: Mapped[str | None] = mapped_column(Text)
 
 
+class ReportSchedule(Base):
+    """How often a business wants one kind of report. No row means the usual frequency."""
+
+    __tablename__ = "report_schedules"
+
+    business_id: Mapped[str] = mapped_column(ForeignKey("businesses.id"), primary_key=True)
+    report: Mapped[str] = mapped_column(String(20), primary_key=True)
+    every: Mapped[str] = mapped_column(String(20))
+    email: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class ReportSeen(Base):
+    """The last day covered by the newest report of a kind that a person has opened."""
+
+    __tablename__ = "reports_seen"
+
+    business_id: Mapped[str] = mapped_column(ForeignKey("businesses.id"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    report: Mapped[str] = mapped_column(String(20), primary_key=True)
+    last: Mapped[date] = mapped_column(Date)
+
+
+class ReportSent(Base):
+    """The last day covered by the newest report of a kind that was emailed to an owner."""
+
+    __tablename__ = "reports_sent"
+
+    business_id: Mapped[str] = mapped_column(ForeignKey("businesses.id"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    report: Mapped[str] = mapped_column(String(20), primary_key=True)
+    last: Mapped[date] = mapped_column(Date)
+
+
 class ManualTiming(Base):
     """How long one document takes to type in by hand, measured by the business itself."""
 
