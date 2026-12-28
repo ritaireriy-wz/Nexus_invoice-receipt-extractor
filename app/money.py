@@ -52,7 +52,10 @@ def format_cents(cents: int | None) -> str:
 def format_quantity(thousandths: int | None) -> str:
     if thousandths is None:
         return ""
-    return f"{Decimal(thousandths) / 1000:f}".rstrip("0").rstrip(".") or "0"
+    text = f"{Decimal(thousandths) / 1000:f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text or "0"
 
 
 DATE_FORMATS = (
