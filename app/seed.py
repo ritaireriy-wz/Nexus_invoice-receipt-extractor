@@ -38,16 +38,12 @@ PEOPLE = [
 ]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--count", type=int, default=56)
-    parser.add_argument("--waiting", type=int, default=6, help="how many to leave for review")
-    options = parser.parse_args()
+def seed(password: str, count: int = 56, waiting: int = 6) -> None:
     with new_session() as session:
         if session.scalar(select(func.count()).select_from(User)):
             sys.exit("There are already accounts here, so nothing was added.")
         name, email, _role = PEOPLE[0]
-        business, owner = team.create_business(session, BUYER[0], BUYER[1], name, email, PASSWORD)
+        business, owner = team.create_business(session, BUYER[0], BUYER[1], name, email, password)
         boss = Member(owner, business, "owner")
         members = [boss]
         for name, email, role in PEOPLE[1:]:
@@ -59,7 +55,7 @@ def main() -> None:
         _owner, bookkeeper, staff, _accountant = members
 
         rng = random.Random(7)
-        samples = make_samples(options.count, today() - timedelta(days=2))
+        samples = make_samples(count, today() - timedelta(days=2))
         by_id, last_file = {}, None
         for sample in samples:
             last_file = draw(sample, rng)
@@ -67,13 +63,13 @@ def main() -> None:
         # Someone always photographs the same receipt twice.
         add_upload(session, staff, f"copy-of-{last_file[0]}", last_file[1])
 
-    print(f"Reading {options.count + 1} documents. This takes a minute or two.")
+    print(f"Reading {count + 1} documents. This takes a minute or two.")
     drain()
 
     with new_session() as session:
         bookkeeper.business = session.merge(bookkeeper.business)
         approved = 0
-        for document_id in list(by_id)[: -options.waiting or None]:
+        for document_id in list(by_id)[: -waiting or None]:
             document, sample = session.get(Document, document_id), by_id[document_id]
             if document.status != "needs_review" or document.doc_type == "other":
                 continue
@@ -90,6 +86,14 @@ def main() -> None:
             document.category = usual_category(session, document)
         session.commit()
         print(f"Approved {approved}. The rest are waiting for review.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--count", type=int, default=56)
+    parser.add_argument("--waiting", type=int, default=6, help="how many to leave for review")
+    options = parser.parse_args()
+    seed(PASSWORD, options.count, options.waiting)
     print(f"\nSign in with any of these, password: {PASSWORD}")
     for _name, email, role in PEOPLE:
         print(f"  {email:<26} {role}")

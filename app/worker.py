@@ -2,28 +2,50 @@
 
 The web app runs one of these in a thread. For more throughput, set RUN_WORKER=false for the web
 app and run this as its own process instead:  python -m app.worker
+
+A hosted copy has neither. There, read_now() reads each document during the upload itself.
 """
 
 import logging
 import threading
+from datetime import timedelta
 
 from sqlalchemy import update
 
+from app.config import get_settings
 from app.db import new_session
 from app.documents import claim_next, process
-from app.models import Document
+from app.models import Document, now
 
 log = logging.getLogger(__name__)
 wake = threading.Event()
 
 
-def recover() -> None:
+# Longer than a hosted request can run, so whatever was reading it must have stopped.
+ABANDONED = timedelta(minutes=10)
+
+
+def recover(uploaded_before=None) -> None:
     """Puts back anything that was being read when the app last stopped."""
+    query = update(Document).where(Document.status == "processing")
+    if uploaded_before:
+        query = query.where(Document.created_at < uploaded_before)
     with new_session() as session:
-        session.execute(
-            update(Document).where(Document.status == "processing").values(status="queued")
-        )
+        session.execute(query.values(status="queued"))
         session.commit()
+
+
+def new_work() -> None:
+    """Call after queueing a document."""
+    if get_settings().hosted:
+        read_now()
+    else:
+        wake.set()
+
+
+def read_now() -> None:
+    recover(uploaded_before=now() - ABANDONED)
+    drain()
 
 
 def drain(extractor=None) -> int:

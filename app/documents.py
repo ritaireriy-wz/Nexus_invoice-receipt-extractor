@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+from io import BytesIO
 from pathlib import PurePath
 
 from fastapi import HTTPException
@@ -91,8 +92,8 @@ def add_upload(session: Session, member: Member, filename: str, data: bytes) -> 
     )
     session.add(document)
     session.flush()
-    # The file goes to disk before the record is committed, so a queued document always has one.
-    storage.save(document, data, pages)
+    # The file is stored before the record is committed, so a queued document always has one.
+    storage.save(session, document, data, pages)
     record(session, member.business.id, member.user.name, "Uploaded", document.id)
     session.commit()
     return document
@@ -126,13 +127,13 @@ def process(session: Session, document: Document, extractor=None) -> None:
     """Reads one claimed document. A failure goes back in the queue until attempts run out."""
     document_id = document.id
     try:
-        path = storage.original(document)
         pages = [
-            Image.open(storage.page_image(document, n)).convert("RGB")
+            Image.open(BytesIO(storage.page_image(session, document, n))).convert("RGB")
             for n in range(1, document.pages + 1)
         ]
-        reading = read_file(path, pages)
-        result = (extractor or get_extractor()).extract(path, reading)
+        with storage.original_path(session, document) as path:
+            reading = read_file(path, pages)
+            result = (extractor or get_extractor()).extract(path, reading)
         business = session.get(Business, document.business_id)
         apply_extraction(document, result.document, reading.qr_url)
         document.text = reading.text
