@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Upload documents{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Upload documents</h1>
+<div id="drop" class="drop" data-limit="{{ limit }}">
+  <p>Drop invoices, receipts and credit notes here, one document per file.</p>
+  <div class="actions">
+    <label class="button">Choose files<input type="file" id="files" multiple accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+    <label class="button quiet camera">Take a photo<input type="file" id="camera" accept="image/jpeg,image/png" capture="environment"></label>
+  </div>
+  <small>PDF, JPG or PNG, up to {{ limit }} MB each.</small>
+</div>
+<ul id="uploads" class="uploads"></ul>
+<p id="after" hidden><a class="button" href="/documents?show=review">See what needs review</a></p>
+{% endblock %}
+{% block scripts %}<script src="/static/upload.js"></script>{% endblock %}

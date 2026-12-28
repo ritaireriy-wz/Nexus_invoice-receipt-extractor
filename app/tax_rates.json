@@ -1,0 +1,15 @@
+{
+  "standard": [
+    {"percent": "16", "from": "2021-01-01", "to": null}
+  ],
+  "reduced": [
+    {"percent": "8", "from": "2018-09-21", "to": "2023-06-30"},
+    {"percent": "8", "from": "2026-04-15", "to": "2027-01-12"}
+  ],
+  "zero": [
+    {"percent": "0", "from": "2013-09-02", "to": null}
+  ],
+  "exempt": [
+    {"percent": "0", "from": "2013-09-02", "to": null}
+  ]
+}
