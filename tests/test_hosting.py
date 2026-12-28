@@ -12,6 +12,7 @@ from app.config import Settings, get_settings
 from app.db import new_session
 from app.main import create_app
 from app.models import Document, StoredFile, now
+from app.prepare import missing_password
 from samples.generate import draw_pdf
 
 
@@ -91,3 +92,11 @@ def test_without_a_database_the_site_says_how_to_add_one(monkeypatch):
     response = TestClient(create_app()).get("/sign-in")
     assert response.status_code == 503
     assert "Connect a database" in response.text
+
+
+def test_a_missing_password_names_the_environment(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.delenv("DEMO_PASSWORD", raising=False)
+    assert "isn't set for Preview" in missing_password()
+    monkeypatch.setenv("DEMO_PASSWORD", "")
+    assert "is empty for Preview" in missing_password()
