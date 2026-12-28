@@ -4,6 +4,7 @@ It creates the tables, and fills an empty database with the sample business when
 is set. A database that already has accounts is left alone.
 """
 
+import os
 import sys
 
 from fastapi import HTTPException
@@ -19,6 +20,14 @@ from app.team import check_new_password
 DOCUMENTS = 40
 
 
+def missing_password() -> str:
+    """Vercel keeps separate settings for Production and Preview, so say which one this build is."""
+    where = os.environ.get("VERCEL_ENV", "").title()
+    state = "is empty" if "DEMO_PASSWORD" in os.environ else "isn't set"
+    build = f" for {where}. This is a {where} build" if where else ""
+    return f"DEMO_PASSWORD {state}{build}. Add the password for the demo accounts, then redeploy."
+
+
 def main() -> None:
     settings = get_settings()
     if not settings.database_url:
@@ -31,7 +40,7 @@ def main() -> None:
     if not settings.demo_password:
         if settings.allow_signup:
             return
-        sys.exit("Set DEMO_PASSWORD to choose the password for the demo accounts, then redeploy.")
+        sys.exit(missing_password())
     try:
         check_new_password(settings.demo_password)
     except HTTPException as problem:

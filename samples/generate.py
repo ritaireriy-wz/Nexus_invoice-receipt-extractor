@@ -10,7 +10,7 @@ import argparse
 import io
 import json
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -146,7 +146,6 @@ class Sample:
     wrong_total: Decimal = Decimal(0)
     title: str = ""
     medium: str = "pdf"
-    notes: list = field(default_factory=list)
 
     @property
     def subtotal(self) -> Decimal:

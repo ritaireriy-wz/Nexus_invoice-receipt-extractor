@@ -68,7 +68,6 @@ templates.env.filters |= {
     "plain": plain,
 }
 templates.env.globals |= {
-    "demo": bool(get_settings().demo_password),
     "STATUSES": STATUSES,
     "DOC_TYPES": DOC_TYPES,
     "LABELS": LABELS,
