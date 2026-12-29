@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app import scheduled
 from app.config import get_settings
 from app.db import new_session, session_dependency
-from app.models import Business, Membership, ReportSchedule, ReportSent, User
+from app.models import Business, Membership, PausedBusiness, ReportSchedule, ReportSent, User
 from app.web.pages import templates
 
 log = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ def send_due(session: Session) -> dict:
         log.warning("Email isn't set up, so no reports were sent.")
         return result
     chosen: dict[str, set[str]] = {}
-    for row in session.scalars(select(ReportSchedule).where(ReportSchedule.email.is_(True))):
+    for row in session.scalars(_emailed_schedules()):
         chosen.setdefault(row.business_id, set()).add(row.report)
     for business_id, names in chosen.items():
         business = session.get(Business, business_id)
@@ -76,6 +76,13 @@ def send_due(session: Session) -> dict:
     return result
 
 
+def _emailed_schedules():
+    return select(ReportSchedule).where(
+        ReportSchedule.email.is_(True),
+        ReportSchedule.business_id.not_in(select(PausedBusiness.business_id)),
+    )
+
+
 def _owners(session: Session, business_id: str) -> list[User]:
     people = session.scalars(
         select(User)
@@ -86,7 +93,7 @@ def _owners(session: Session, business_id: str) -> list[User]:
             Membership.active.is_(True),
         )
     )
-    return [p for p in people if not p.email.lower().endswith(UNREAL)]
+    return [p for p in people if p.password_hash and not p.email.lower().endswith(UNREAL)]
 
 
 def _mine(business_id: str, user_id: str, name: str) -> list:

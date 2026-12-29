@@ -47,8 +47,7 @@ def seed(password: str, count: int = 56, waiting: int = 6) -> None:
         boss = Member(owner, business, "owner")
         members = [boss]
         for name, email, role in PEOPLE[1:]:
-            team.add_person(session, boss, name, email, role)
-            user = session.scalar(select(User).where(User.email == email))
+            user = team.add_person(session, boss, name, email, role)
             user.password_hash = owner.password_hash
             members.append(Member(user, business, role))
         session.commit()

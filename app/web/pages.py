@@ -10,13 +10,22 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import documents, reports, scheduled, team
+from app import admin, documents, links, reports, scheduled, team
 from app.api import ReportName, full, history, period_from_query, span_from_query
-from app.auth import Member, current_member, find_member, require
+from app.auth import (
+    Member,
+    current_member,
+    find_member,
+    find_user,
+    has_joined,
+    is_admin,
+    open_memberships,
+    require,
+)
 from app.checks import DOC_TYPES, EXCLUSIONS, FINAL, LABELS, evidence_parts
 from app.config import NAIROBI, get_settings
 from app.db import session_dependency
-from app.models import Document, ManualTiming, Membership
+from app.models import DemoRequest, Document, ManualTiming, Membership, User
 from app.money import format_cents
 from app.permissions import ROLES
 from app.tax import VAT_KINDS, is_kra_link
@@ -109,9 +118,54 @@ def error_page(request: Request, status: int, message: str):
 
 @router.get("/sign-in")
 def sign_in_page(request: Request, session: Session = Db):
-    if find_member(request, session):
+    if find_member(request, session) or _admin(request, session):
         return RedirectResponse("/", status_code=303)
     return page(request, "sign_in.html", signup=get_settings().allow_signup)
+
+
+def _admin(request: Request, session: Session) -> bool:
+    user = find_user(request, session)
+    return bool(user and is_admin(session, user))
+
+
+@router.get("/forgot-password")
+def forgot_password_page(request: Request):
+    return page(request, "forgot_password.html", can_email=get_settings().can_email)
+
+
+@router.get("/choose-password/{token}")
+def choose_password_page(token: str, request: Request, session: Session = Db):
+    user = links.find(session, token)
+    return page(
+        request,
+        "choose_password.html",
+        user=user,
+        joined=bool(user and has_joined(user)),
+        token=token,
+        min_password=team.MIN_PASSWORD,
+    )
+
+
+@router.get("/admin")
+def admin_page(
+    request: Request,
+    request_id: int | None = Query(None, alias="request"),
+    _user: User = Depends(admin.current_admin),
+    session: Session = Db,
+):
+    own = find_member(request, session)
+    return page(
+        request,
+        "admin.html",
+        companies=admin.companies(session),
+        requests=session.scalars(
+            select(DemoRequest).order_by(DemoRequest.created_at.desc()).limit(200)
+        ).all(),
+        prefill=session.get(DemoRequest, request_id) if request_id else None,
+        workspace=own.business if own else None,
+        can_email=get_settings().can_email,
+        min_password=team.MIN_PASSWORD,
+    )
 
 
 @router.get("/sign-up")
@@ -128,6 +182,8 @@ def dashboard_page(
     session: Session = Db,
 ):
     member = find_member(request, session)
+    if not member and _admin(request, session):
+        return RedirectResponse("/admin", status_code=303)
     if not member:
         return page(request, "landing.html", site=get_settings().address)
     if not member.can("dashboard"):
@@ -321,11 +377,7 @@ def settings_page(
         select(func.count()).where(ManualTiming.business_id == member.business.id)
     )
     others = session.scalars(
-        select(Membership).where(
-            Membership.user_id == member.user.id,
-            Membership.active.is_(True),
-            Membership.business_id != member.business.id,
-        )
+        open_memberships(member.user.id).where(Membership.business_id != member.business.id)
     ).all()
     owner = member.can("manage")
     return page(
@@ -337,5 +389,6 @@ def settings_page(
         timings=timings,
         timings_needed=get_settings().timings_needed,
         others=others,
+        admin=is_admin(session, member.user),
         min_password=team.MIN_PASSWORD,
     )

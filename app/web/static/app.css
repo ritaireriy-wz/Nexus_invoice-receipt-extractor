@@ -316,6 +316,20 @@ th, td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); }
 .bar .danger { order: -1; margin-right: auto; }
 #saved { color: var(--muted); font-size: 0.875rem; }
 
+/* Companies, for Nexus HK admins */
+
+.companies { list-style: none; margin: 1.25rem 0 0; padding: 0; }
+.companies > li { padding: 1.25rem 1.5rem; background: var(--paper); border-radius: 4px; }
+.companies > li + li { margin-top: 1rem; }
+.companies ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.companies ul li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.companies ul small { display: block; overflow-wrap: anywhere; }
+.companies h3 { margin: 0; }
+.panel { max-width: 44rem; margin-top: 3rem; }
+.panel > form { max-width: 30rem; margin-top: 1rem; }
+#passed-on { margin: 1rem 0; }
+#passed-on button { margin-top: 0.75rem; }
+
 /* Settings */
 
 main.narrow > section { margin-top: 2.5rem; }
@@ -338,7 +352,7 @@ main.narrow > section > h2 { margin-bottom: 0.9rem; }
 @media (max-width: 60rem) {
   .top { gap: 0.5rem; padding: 0.4rem 1rem 0.4rem 0.5rem; }
   .top .icon { display: grid; flex: none; }
-  .top nav, .top .who { display: none; }
+  .top nav, .top .who:not(.always) { display: none; }
   .lead, .charts, .review { grid-template-columns: minmax(0, 1fr); }
   .lead { gap: 1.75rem; }
   .filters { grid-template-columns: 1fr 1fr; }

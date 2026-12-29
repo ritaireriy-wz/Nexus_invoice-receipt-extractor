@@ -1,13 +1,13 @@
 """Businesses and the people in them."""
 
 import re
-import secrets
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth import Member, hash_password
+from app import links
+from app.auth import Member, has_joined, hash_password
 from app.documents import DEFAULT_CATEGORIES, record
 from app.models import Business, Membership, User
 from app.permissions import ROLES
@@ -65,6 +65,44 @@ def create_business(
     return business, user
 
 
+def new_workspace(
+    session: Session, company: str, pin: str, owner_name: str, email: str, by: str
+) -> tuple[Business, User]:
+    """A workspace made by Nexus HK. An owner without an account still has to be invited."""
+    email = clean_email(email)
+    business = Business(
+        name=" ".join(company.split()),
+        kra_pin=read_pin(pin),
+        categories=list(DEFAULT_CATEGORIES),
+    )
+    if not business.name:
+        raise HTTPException(422, "Enter the company's name.")
+    user = session.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(name=clean_name(owner_name, "the owner's name"), email=email, password_hash="")
+    _check_free(session, user)
+    session.add_all([business, user])
+    session.flush()
+    session.add(Membership(business_id=business.id, user_id=user.id, role="owner"))
+    record(session, business.id, by, "Business created")
+    session.commit()
+    return business, user
+
+
+def _check_free(session: Session, user: User) -> None:
+    """Stops one company's unused link from opening another company.
+
+    Without email, whoever invited this person holds their link. A second company must wait until
+    the person has joined. With email, only the person receives links, so there is no need.
+    """
+    if has_joined(user) or links.can_email(user) or not user.id:
+        return
+    if session.scalar(select(Membership.id).where(Membership.user_id == user.id).limit(1)):
+        raise HTTPException(
+            409, "That person has an invitation they haven't used. Ask them to use it first."
+        )
+
+
 def people(session: Session, business_id: str) -> list[Membership]:
     return list(
         session.scalars(
@@ -76,18 +114,14 @@ def people(session: Session, business_id: str) -> list[Membership]:
     )
 
 
-def add_person(session: Session, member: Member, name: str, email: str, role: str) -> str | None:
-    """Adds someone. Returns a first password when a new account was made for them."""
+def add_person(session: Session, member: Member, name: str, email: str, role: str) -> User:
+    """Adds someone. A person without a password still has to be invited."""
     if role not in ROLES:
         raise HTTPException(422, "Choose a role from the list.")
     email = clean_email(email)
     user = session.scalar(select(User).where(User.email == email))
-    password = None
     if user is None:
-        password = secrets.token_urlsafe(12)
-        user = User(
-            name=clean_name(name, "their name"), email=email, password_hash=hash_password(password)
-        )
+        user = User(name=clean_name(name, "their name"), email=email, password_hash="")
         session.add(user)
         session.flush()
     membership = session.scalar(
@@ -97,6 +131,8 @@ def add_person(session: Session, member: Member, name: str, email: str, role: st
     )
     if membership and membership.active:
         raise HTTPException(409, "That person already has access.")
+    if not membership:
+        _check_free(session, user)
     if membership:
         membership.active, membership.role = True, role
     else:
@@ -112,7 +148,7 @@ def add_person(session: Session, member: Member, name: str, email: str, role: st
         ROLES[role],
     )
     session.commit()
-    return password
+    return user
 
 
 def _membership(session: Session, member: Member, membership_id: str) -> Membership:
@@ -120,6 +156,15 @@ def _membership(session: Session, member: Member, membership_id: str) -> Members
     if not membership or membership.business_id != member.business.id or not membership.active:
         raise HTTPException(404, "That person doesn't have access.")
     return membership
+
+
+def invite_again(session: Session, member: Member, membership_id: str) -> dict:
+    """Only for people who haven't joined. An owner can't reset a password someone already uses,
+    because that person may belong to other companies too."""
+    user = _membership(session, member, membership_id).user
+    if has_joined(user):
+        raise HTTPException(409, "They have already joined. They can reset their own password.")
+    return links.offer(session, user, member.business.name)
 
 
 def _keep_one_owner(session: Session, membership: Membership) -> None:

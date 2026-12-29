@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import worker
+from app.admin import router as admin
 from app.api import router as api
 from app.config import get_settings
 from app.db import get_engine
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
     app.include_router(api)
     app.include_router(mailer)
     app.include_router(demo)
+    app.include_router(admin)
     app.include_router(pages)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

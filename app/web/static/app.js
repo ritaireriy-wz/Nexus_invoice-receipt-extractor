@@ -72,7 +72,7 @@ async function sendForm(form, path, method, done) {
   button.disabled = false;
 }
 
-for (const form of document.querySelectorAll("form[data-api]")) {
+for (const form of document.querySelectorAll("form[data-api]:not([data-link-form])")) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     sendForm(form, form.dataset.api, form.dataset.method, () => {
@@ -94,6 +94,19 @@ menu?.addEventListener("click", (event) => {
 // Turning a tablet can bring back the full menu, so don't leave the drawer over it.
 matchMedia("(min-width: 60.01rem)").addEventListener("change", (wide) => wide.matches && menu?.close());
 
+/** Returns true on the second press. The first one only changes the button's words. */
+function askTwice(button, words) {
+  if (button.dataset.sure) return true;
+  const label = button.textContent;
+  button.dataset.sure = "1";
+  button.textContent = words;
+  setTimeout(() => {
+    delete button.dataset.sure;
+    button.textContent = label;
+  }, 5000);
+  return false;
+}
+
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
@@ -101,23 +114,19 @@ document.addEventListener("click", async (event) => {
     if ("signOut" in button.dataset) {
       await api("/api/sign-out");
       location.href = "/sign-in";
+    } else if (button.dataset.link) {
+      button.disabled = true;
+      showLink(button.closest("li"), await (await api(button.dataset.link)).json());
+      button.disabled = false;
     } else if (button.dataset.post) {
+      if (button.dataset.sureLabel && !askTwice(button, button.dataset.sureLabel)) return;
       const body = button.dataset.body ? JSON.parse(button.dataset.body) : undefined;
       button.disabled = true;
       await api(button.dataset.post, "POST", body);
       go(button.dataset.then);
     } else if (button.dataset.delete) {
       // The first press asks, the second one deletes.
-      if (!button.dataset.sure) {
-        const label = button.textContent;
-        button.dataset.sure = "1";
-        button.textContent = button.dataset.confirm || "Delete for good";
-        setTimeout(() => {
-          delete button.dataset.sure;
-          button.textContent = label;
-        }, 5000);
-        return;
-      }
+      if (!askTwice(button, button.dataset.confirm || "Delete for good")) return;
       button.disabled = true;
       await api(button.dataset.delete, "DELETE");
       go(button.dataset.delete.includes("/documents/") ? "/documents" : null);
@@ -163,19 +172,47 @@ for (const choice of document.querySelectorAll("select[data-role]")) {
   });
 }
 
-const addPerson = document.getElementById("add-person");
-addPerson?.addEventListener("submit", (event) => {
-  event.preventDefault();
-  sendForm(addPerson, "/api/people", "POST", async (response) => {
-    const { first_password: password } = await response.json();
-    const note = document.getElementById("first-password");
-    const email = addPerson.elements.email.value;
-    note.textContent = password
-      ? `${email} can now sign in with this first password: ${password} Copy it now, because it is shown once. They can change it in Settings.`
-      : `${email} already had an account and can now open this business.`;
-    note.hidden = false;
-    addPerson.reset();
+/** Says what happened to an invitation, with the link to pass on when it wasn't emailed. */
+function showLink(after, { message, link }) {
+  document.getElementById("passed-on")?.remove();
+  const note = document.createElement("div");
+  note.id = "passed-on";
+  note.className = "note";
+  note.tabIndex = -1;
+  const text = document.createElement("p");
+  text.textContent = message;
+  note.append(text);
+  if (link) {
+    const box = document.createElement("input");
+    box.readOnly = true;
+    box.value = link;
+    box.setAttribute("aria-label", "Link");
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy link";
+    copy.addEventListener("click", async () => {
+      box.select();
+      try {
+        await navigator.clipboard.writeText(link);
+        notify("Link copied");
+      } catch {
+        notify("Press Ctrl+C or Cmd+C to copy the link.");
+      }
+    });
+    note.append(box, copy);
+  }
+  after.after(note);
+  note.focus();
+}
+
+for (const form of document.querySelectorAll("form[data-link-form]")) {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendForm(form, form.dataset.api, "POST", async (response) => {
+      showLink(form, await response.json());
+      form.reset();
+    });
   });
-});
+}
 
 if (document.querySelector("[data-refresh]")) setTimeout(() => location.reload(), 4000);
