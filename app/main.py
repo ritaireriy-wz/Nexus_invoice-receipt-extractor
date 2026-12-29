@@ -15,6 +15,7 @@ from app import worker
 from app.api import router as api
 from app.config import get_settings
 from app.db import get_engine
+from app.demo import router as demo
 from app.mailer import router as mailer
 from app.web.pages import error_page
 from app.web.pages import router as pages
@@ -47,7 +48,7 @@ def create_app() -> FastAPI:
     if settings.hosted and not settings.database_url:
         return _without_database()
     app = FastAPI(
-        title="Invoice and receipt extractor",
+        title="Nexus HK",
         version="0.1.0",
         description="Upload, status, corrections, approval and export. Sign in first with "
         "POST /api/sign-in; the cookie it sets is needed for everything else.",
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
 
     app.include_router(api)
     app.include_router(mailer)
+    app.include_router(demo)
     app.include_router(pages)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
