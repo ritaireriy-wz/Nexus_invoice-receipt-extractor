@@ -120,6 +120,18 @@ Visitors who aren't signed in see a landing page for **Nexus HK** (short for Nex
 
 **Book a demo** saves each request in the `demo_requests` table. Read them in Neon's SQL editor with `SELECT * FROM demo_requests ORDER BY created_at DESC`, or run `python -m app.demo` where the app has its database settings. Once email is set up as described below, each new request is also emailed to `SMTP_USER`, or to `DEMO_REQUESTS_TO` if you set it.
 
+## Bringing companies on board
+
+You run every company from one app. Each has a private workspace, and only people added to it can open it.
+
+1. In Vercel, open **Settings**, then **Environment Variables**, and add `ADMIN_EMAIL` (your address) and `ADMIN_PASSWORD` (at least 10 characters) for **Production**. Redeploy, then sign in with them. The account is made once, so changing these later does nothing. Change the password on the admin page, then delete `ADMIN_PASSWORD` from Vercel.
+2. Open `/admin` and choose **Create and invite**. A demo request can fill in the form for you.
+3. The owner opens the invitation, chooses a password and adds their own staff under **Settings**.
+
+**Pause** shuts everyone out of a workspace and stops its report emails. Nothing is deleted, and **Reopen** brings it back. The admin page shows how much each company uses the app, but not its documents.
+
+Invitations last 7 days and password reset links last 1 hour. Each works once, and a newer link replaces an older one. They are emailed once email is set up as described below. Until then, the app shows each invitation link to the person who made it, to pass on themselves. Set up email before you take on real customers, so that only the person invited ever has their link.
+
 ## Reports
 
 The owner opens **Reports** and chooses how often each one arrives: every day, week, two weeks or month, or never. A new report is marked on the dashboard until it has been opened. Any day, week or month can also be looked up at any time.

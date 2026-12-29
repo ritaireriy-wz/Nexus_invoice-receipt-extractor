@@ -5,7 +5,7 @@ import pytest
 from conftest import sample
 from fastapi.testclient import TestClient
 
-from app import mailer, reports, scheduled
+from app import links, mailer, reports, scheduled
 from app.config import get_settings
 from app.main import app
 
@@ -184,6 +184,8 @@ def outbox(monkeypatch):
     }.items():
         monkeypatch.setattr(get_settings(), name, value)
     monkeypatch.setattr(mailer, "UNREAL", ())
+    # Invitations are tested on their own, so hand their links over instead.
+    monkeypatch.setattr(links, "can_email", lambda _user: False)
     monkeypatch.setattr(mailer, "send", messages.append)
     return messages
 

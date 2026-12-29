@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     hosted: bool = Field(False, validation_alias="VERCEL")
     # The password for the sample accounts on a hosted demo.
     demo_password: str = ""
+    # Who runs Nexus HK. The account is made once, during a deployment.
+    admin_email: str = ""
+    admin_password: str = ""
 
     data_dir: Path = Path("data")
     file_store: Literal["disk", "database"] = "disk"

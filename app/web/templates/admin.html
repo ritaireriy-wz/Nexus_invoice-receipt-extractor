@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Companies{% endblock %}
+{% block header %}
+<header class="top"><a class="brand" href="/admin"><img src="/static/icon.svg" alt="" width="28" height="28"><span>Nexus HK admin</span></a>
+  <div class="who always">{% if workspace %}<a href="/">Open {{ workspace.name }}</a>{% endif %}<button type="button" class="quiet" data-sign-out>Sign out</button></div></header>
+{% endblock %}
+{% block content %}
+<h1>Companies</h1>
+{% if not can_email %}<p class="note">Emails aren’t set up, so each invitation gives you a link to send yourself.</p>{% endif %}
+
+<ul class="companies">{% for c in companies %}
+<li{% if c.paused %} class="paused"{% endif %}>
+  <div class="heading"><h2>{{ c.business.name }} {% if c.paused %}<span class="status needs_review">Paused</span>{% endif %}</h2>
+    {% if c.paused %}<button type="button" class="quiet" data-post="/api/admin/companies/{{ c.business.id }}/reopen">Reopen</button>
+    {% else %}<button type="button" class="quiet danger" data-post="/api/admin/companies/{{ c.business.id }}/pause" data-sure-label="Pause for everyone">Pause</button>{% endif %}</div>
+  <p class="source">Created {{ c.business.created_at | when }}. {{ c.people }} {{ "person" if c.people == 1 else "people" }}, {{ c.documents }} {{ "document" if c.documents == 1 else "documents" }}{% if c.last_upload %}, last upload {{ c.last_upload | when }}{% endif %}.</p>
+  <ul>{% for o in c.owners %}<li><span><b>{{ o.user.name }}</b>, owner<small>{{ o.user.email }}{% if not o.joined %}, hasn’t joined yet{% endif %}</small></span>
+    <button type="button" class="quiet" data-link="/api/admin/companies/{{ c.business.id }}/owners/{{ o.user.id }}/link">{{ "Send password link" if o.joined else "Send new invitation" }}</button></li>{% endfor %}</ul>
+</li>{% else %}<li>No companies yet. Create the first one below.</li>{% endfor %}</ul>
+
+<section id="new" class="panel"><h2>Create a company</h2>
+<p>This makes a private workspace and invites its first owner. They add their own staff.</p>
+<form method="post" data-api="/api/admin/companies" data-link-form>
+  <label>Company <input name="company" required maxlength="200" value="{{ prefill.company if prefill else '' }}"></label>
+  <label>Company KRA PIN <small>Optional. The owner can add it later.</small><input name="kra_pin" maxlength="13" autocapitalize="characters" autocomplete="off"></label>
+  <label>Owner’s name <input name="name" required maxlength="120" value="{{ prefill.name if prefill else '' }}"></label>
+  <label>Owner’s work email <input name="email" type="email" required maxlength="254" value="{{ prefill.email if prefill else '' }}"></label>
+  <p class="problem" role="alert" hidden></p><button>Create and invite</button>
+</form></section>
+
+<section class="panel"><h2>Demo requests</h2>
+{% if requests %}<ul class="companies">{% for r in requests %}
+<li><div class="heading"><h3>{{ r.company }}</h3><div class="actions"><a class="button" href="/admin?request={{ r.id }}#new">Create company</a><button type="button" class="quiet danger" data-delete="/api/admin/demo-requests/{{ r.id }}">Delete</button></div></div>
+  <p>{{ r.name }}, <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% if r.phone %}, {{ r.phone }}{% endif %}</p>
+  <p class="source">{% if r.invoices %}{{ r.invoices }} documents a month. {% endif %}Sent {{ r.created_at | when }}.</p></li>{% endfor %}</ul>
+{% else %}<p>Nobody has asked for a demo yet. Requests from the landing page appear here.</p>{% endif %}</section>
+
+<section class="panel"><h2>Your password</h2>
+<form method="post" data-api="/api/password" data-then="/admin">
+  <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+  <label>New password <input name="new" type="password" autocomplete="new-password" minlength="{{ min_password }}" required></label>
+  <p class="problem" role="alert" hidden></p><button>Change password</button></form></section>
+{% endblock %}

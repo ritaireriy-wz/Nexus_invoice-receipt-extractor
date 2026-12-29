@@ -242,3 +242,32 @@ class DemoRequest(Base):
     email: Mapped[str] = mapped_column(String(254), index=True)
     phone: Mapped[str | None] = mapped_column(String(40))
     invoices: Mapped[str | None] = mapped_column(String(20))
+
+
+class Admin(Base):
+    """Someone who runs Nexus HK itself. They manage workspaces, not the documents inside."""
+
+    __tablename__ = "admins"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+
+
+class PausedBusiness(Base):
+    """A workspace nobody can open for now. Its documents and people are kept."""
+
+    __tablename__ = "paused_businesses"
+
+    business_id: Mapped[str] = mapped_column(ForeignKey("businesses.id"), primary_key=True)
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class AccountLink(Base):
+    """A link for choosing a password, once. Only a hash is kept, so a copied table opens nothing."""
+
+    __tablename__ = "account_links"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)

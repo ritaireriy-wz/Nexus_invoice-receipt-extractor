@@ -10,12 +10,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import documents, reports, scheduled, storage, team, worker
+from app import documents, links, reports, scheduled, storage, team, worker
 from app.auth import (
     Member,
     check_password,
     current_member,
+    current_user,
+    has_joined,
     hash_password,
+    is_admin,
+    open_memberships,
     password_mark,
     require,
     sign_in,
@@ -24,7 +28,7 @@ from app.checks import evidence_parts, refresh, run_checks
 from app.config import get_settings
 from app.db import session_dependency
 from app.extraction import FileProblem
-from app.models import Document, HistoryEntry, ManualTiming, Membership, now
+from app.models import Document, HistoryEntry, ManualTiming, Membership, User, now
 from app.money import format_cents, format_quantity
 
 router = APIRouter(prefix="/api")
@@ -46,6 +50,15 @@ class SignUp(SignIn):
 class NewPassword(BaseModel):
     current: str = Field(max_length=200)
     new: str = Field(max_length=200)
+
+
+class ForgotPassword(BaseModel):
+    email: str = Field(max_length=254)
+
+
+class ChosenPassword(BaseModel):
+    token: str = Field(max_length=100)
+    password: str = Field(max_length=200)
 
 
 class Approval(BaseModel):
@@ -104,8 +117,12 @@ def _start_session(request: Request, user, business_id=None) -> None:
 @router.post("/sign-in", tags=["Account"])
 def api_sign_in(body: SignIn, request: Request, session: Session = Db):
     user = sign_in(session, body.email, body.password)
-    active = select(Membership.id).where(Membership.user_id == user.id, Membership.active.is_(True))
-    if not session.scalar(active.limit(1)):
+    if not session.scalar(open_memberships(user.id).limit(1)) and not is_admin(session, user):
+        paused = select(Membership.id).where(
+            Membership.user_id == user.id, Membership.active.is_(True)
+        )
+        if session.scalar(paused.limit(1)):
+            raise HTTPException(403, "Your company's workspace is paused. Contact Nexus HK.")
         raise HTTPException(403, "Your access has been removed. Ask the owner to add you again.")
     _start_session(request, user)
     return {"ok": True}
@@ -132,15 +149,32 @@ def api_sign_out(request: Request):
 def api_password(
     body: NewPassword,
     request: Request,
-    member: Member = Depends(current_member),
+    user: User = Depends(current_user),
     session: Session = Db,
 ):
-    if not check_password(body.current, member.user.password_hash):
+    if not check_password(body.current, user.password_hash):
         raise HTTPException(403, "Your current password isn't right.")
     team.check_new_password(body.new)
-    member.user.password_hash = hash_password(body.new)
+    user.password_hash = hash_password(body.new)
     session.commit()
-    _start_session(request, member.user, member.business.id)
+    _start_session(request, user, request.session.get("business"))
+    return {"ok": True}
+
+
+@router.post("/forgot-password", tags=["Account"])
+def api_forgot_password(body: ForgotPassword, session: Session = Db):
+    links.request_reset(session, body.email)
+    # The same answer either way, so nobody can find out who has an account.
+    return {"ok": True}
+
+
+@router.post("/choose-password", tags=["Account"])
+def api_choose_password(body: ChosenPassword, request: Request, session: Session = Db):
+    team.check_new_password(body.password)
+    user = links.use(session, body.token, body.password)
+    if not user:
+        raise HTTPException(410, "This link was already used or has run out. Ask for a new one.")
+    _start_session(request, user)
     return {"ok": True}
 
 
@@ -152,11 +186,7 @@ def api_switch(
     session: Session = Db,
 ):
     allowed = session.scalar(
-        select(Membership).where(
-            Membership.user_id == member.user.id,
-            Membership.business_id == business_id,
-            Membership.active.is_(True),
-        )
+        open_memberships(member.user.id).where(Membership.business_id == business_id)
     )
     if not allowed:
         raise HTTPException(404, "Business not found.")
@@ -572,8 +602,20 @@ def add_timing(body: Timing, member: Member = Depends(require("correct")), sessi
 
 @router.post("/people", tags=["Settings"], status_code=201)
 def add_person(body: NewPerson, member: Member = Depends(require("manage")), session: Session = Db):
-    password = team.add_person(session, member, body.name, body.email, body.role)
-    return {"ok": True, "first_password": password}
+    user = team.add_person(session, member, body.name, body.email, body.role)
+    if has_joined(user):
+        return {
+            "message": f"{user.email} already had an account and can now open this business. "
+            "Let them know."
+        }
+    return links.offer(session, user, member.business.name)
+
+
+@router.post("/people/{membership_id}/invite", tags=["Settings"])
+def invite_again(
+    membership_id: str, member: Member = Depends(require("manage")), session: Session = Db
+):
+    return team.invite_again(session, member, membership_id)
 
 
 @router.patch("/people/{membership_id}", tags=["Settings"])
