@@ -16,14 +16,14 @@ from app.tax import valid_pin
 MIN_PASSWORD = 10
 
 
-def _email(text: str) -> str:
+def clean_email(text: str) -> str:
     email = text.strip().lower()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 254:
         raise HTTPException(422, "Enter a full email address.")
     return email
 
 
-def _name(text: str, what: str) -> str:
+def clean_name(text: str, what: str) -> str:
     name = " ".join(text.split())[:120]
     if not name:
         raise HTTPException(422, f"Enter {what}.")
@@ -45,16 +45,18 @@ def read_pin(text: str | None) -> str | None:
 def create_business(
     session: Session, business_name: str, pin: str | None, name: str, email: str, password: str
 ) -> tuple[Business, User]:
-    email = _email(email)
+    email = clean_email(email)
     check_new_password(password)
     if session.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "That email already has an account. Sign in instead.")
     business = Business(
-        name=_name(business_name, "the business name"),
+        name=clean_name(business_name, "the business name"),
         kra_pin=read_pin(pin),
         categories=list(DEFAULT_CATEGORIES),
     )
-    user = User(name=_name(name, "your name"), email=email, password_hash=hash_password(password))
+    user = User(
+        name=clean_name(name, "your name"), email=email, password_hash=hash_password(password)
+    )
     session.add_all([business, user])
     session.flush()
     session.add(Membership(business_id=business.id, user_id=user.id, role="owner"))
@@ -78,13 +80,13 @@ def add_person(session: Session, member: Member, name: str, email: str, role: st
     """Adds someone. Returns a first password when a new account was made for them."""
     if role not in ROLES:
         raise HTTPException(422, "Choose a role from the list.")
-    email = _email(email)
+    email = clean_email(email)
     user = session.scalar(select(User).where(User.email == email))
     password = None
     if user is None:
         password = secrets.token_urlsafe(12)
         user = User(
-            name=_name(name, "their name"), email=email, password_hash=hash_password(password)
+            name=clean_name(name, "their name"), email=email, password_hash=hash_password(password)
         )
         session.add(user)
         session.flush()

@@ -1,0 +1,150 @@
+/* The public landing page. Colours, type and form controls come from app.css. */
+
+@font-face {
+  font-family: "Shantell Sans";
+  src: url("vendor/shantell-sans-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+/* The blue pen is the person helping you. Use it only for their marks and words. */
+.landing { --biro: #2443b5; --edge: max(1.5rem, calc((100vw - 74rem) / 2)); font-size: 1.125rem; }
+.landing main { max-width: none; padding: 0; }
+.landing section { padding: 6rem var(--edge); }
+.landing [id] { scroll-margin-top: 1.5rem; }
+.landing h1 { font-size: clamp(2.35rem, 1.3rem + 3.6vw, 4rem); font-weight: 750; line-height: 1.04; letter-spacing: -0.032em; }
+.landing h2 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem); line-height: 1.12; letter-spacing: -0.022em; }
+.landing h3 { font-size: 1.25rem; margin: 0; }
+.landing figure { margin: 0; }
+.landing figcaption { margin-top: 0.9rem; font-size: 0.9375rem; color: var(--muted); }
+.landing .button, .landing form button { padding: 0.85rem 1.5rem; }
+.pen { font-family: "Shantell Sans", "Hanken Grotesk", sans-serif; font-weight: 500; color: var(--biro); }
+
+.site { display: flex; align-items: center; gap: 2.5rem; padding: 1.1rem var(--edge); font-size: 1rem; }
+.site a:not(.button) { color: var(--ink); text-decoration: none; }
+.site a:not(.button):hover { text-decoration: underline; }
+.site .name { display: flex; align-items: center; gap: 0.7rem; line-height: 1.15; }
+.site .name b { display: block; font-size: 1.1875rem; letter-spacing: -0.01em; }
+.site nav { display: flex; gap: 1.75rem; }
+.site .enter { display: flex; align-items: center; gap: 1.5rem; margin-left: auto; white-space: nowrap; }
+.landing .site .button { padding: 0.65rem 1.1rem; }
+
+.landing .hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 4.5rem; align-items: center; padding-block: 3rem 6rem; }
+.pitch p { margin: 1.5rem 0 0; font-size: 1.25rem; max-width: 34rem; }
+.pitch .actions { margin-top: 2rem; }
+
+/* The invoice, printed the way small suppliers print them, then marked by hand */
+.marked figcaption { text-align: center; }
+.invoice { padding: 2.25rem 2.25rem 1.75rem; background: #fdfdfb; color: #1c1c1c; font: 0.9375rem/1.5 "Times New Roman", Tinos, "Liberation Serif", serif; rotate: 1.2deg; box-shadow: 0 1px 2px rgb(16 49 43 / 0.25), 0 18px 34px -18px rgb(16 49 43 / 0.4); }
+.letterhead { display: grid; justify-items: center; }
+.letterhead b { font-size: 1.375rem; }
+.parties { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; }
+.parties > :last-child { text-align: right; white-space: nowrap; }
+.wrong { position: relative; display: inline-block; margin-top: 0.35rem; white-space: nowrap; }
+.wrong svg { position: absolute; inset: -0.45rem -0.9rem; width: calc(100% + 1.8rem); height: calc(100% + 0.9rem); overflow: visible; }
+.wrong path, .tick path { fill: none; stroke: var(--biro); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; }
+.tick { width: 1.5rem; height: 1.25rem; margin-left: 0.15rem; vertical-align: -0.1rem; overflow: visible; }
+.advice { max-width: 19rem; margin: 1rem 0 1.25rem 0.5rem; font-size: 1.375rem; line-height: 1.25; rotate: -2deg; }
+.invoice table { font-size: inherit; }
+.invoice th { color: inherit; font-size: inherit; font-weight: 700; border-block: 1px solid #1c1c1c; }
+.invoice th, .invoice td { padding: 0.25rem 0.35rem; }
+.invoice td { border: 0; }
+.invoice tbody { border-bottom: 1px solid #1c1c1c; }
+.sums { display: flex; justify-content: space-between; align-items: center; margin-top: 0.6rem; }
+.sums .pen { margin: 0 0 0 0.5rem; font-size: 1.25rem; rotate: -3deg; white-space: nowrap; }
+.sums dl { width: 13rem; margin: 0; font-weight: 700; }
+.sums dl div { display: flex; justify-content: space-between; padding: 0 0.35rem; }
+.sums dd { margin: 0; }
+.control { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-top: 1.4rem; font: 0.8125rem/1.5 Arial, "Liberation Sans", sans-serif; }
+.control img { flex: none; }
+
+.landing .monthend { padding-block: 0 6rem; }
+.monthend p { margin: 0; max-width: 54rem; font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem); line-height: 1.4; letter-spacing: -0.01em; }
+.monthend .pen { margin-top: 1.25rem; letter-spacing: 0; }
+
+.how { background: var(--paper); }
+.how ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem; margin: 2.75rem 0 3.5rem; padding: 0; list-style: none; counter-reset: step; }
+.how li { counter-increment: step; }
+.how h3::before { content: counter(step) ". "; }
+.how li p { margin-top: 0.4rem; }
+.screen img { display: block; width: 100%; height: auto; border: 1px solid #b9c9c1; border-radius: 6px; }
+
+.checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 5rem; }
+.checks p { margin-top: 1.25rem; }
+.checks dl { margin: 0; border-top: 1px solid #b9c9c1; }
+.checks dl div { display: grid; grid-template-columns: 9rem 1fr; gap: 0.25rem 1.5rem; padding: 1.1rem 0; border-bottom: 1px solid #b9c9c1; }
+.checks dt { font-weight: 700; }
+.checks dd { margin: 0; text-align: left; color: var(--amber-ink); }
+
+.picture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 4rem; align-items: center; background: #dce7e1; }
+.picture p { margin-top: 1.1rem; }
+
+.landing .people { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; }
+.people h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); }
+.people p { margin-top: 1rem; }
+
+.questions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 5rem; background: var(--paper); }
+.questions details { border-bottom: 1px solid var(--line); }
+.questions summary { width: auto; padding: 1.1rem 0; font-size: 1.1875rem; color: var(--ink); }
+.questions summary:hover { color: var(--leaf-dark); }
+.questions details p { margin: 0 0 1.35rem; }
+
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5rem; background: var(--forest); color: #fff; }
+.ask .pen { margin: 0 0 0.5rem; font-size: 2rem; color: #b9c8ff; rotate: -2deg; transform-origin: left; }
+.ask > div:first-child > p:last-child { margin-top: 1.1rem; max-width: 30rem; color: #dbe8e3; }
+.ask form, .booked { padding: 2rem; background: var(--paper); color: var(--ink); border-radius: 6px; font-size: 1rem; }
+.ask form small { display: block; margin-top: 0.9rem; }
+.trap { position: absolute; left: -999rem; }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; padding: 1.75rem var(--edge); background: var(--forest); color: #c9ddd6; font-size: 1rem; border-top: 1px solid #28564a; }
+.foot p { margin: 0; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.foot a { color: #fff; }
+
+@media (max-width: 64rem) {
+  .site nav { display: none; }
+  .landing .hero, .checks, .picture, .questions, .ask { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+  .checks, .questions { gap: 2rem; }
+  .marked { width: 100%; max-width: 34rem; justify-self: center; }
+  .how ol { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 44rem) {
+  .landing { --edge: 1.15rem; font-size: 1.0625rem; }
+  .landing section { padding-block: 3.75rem; }
+  .landing .hero { padding-block: 1.75rem 3.75rem; }
+  .landing .monthend { padding-block: 0 3.75rem; }
+  .site { gap: 1rem; padding-block: 0.8rem; }
+  .site .enter { gap: 0.9rem; }
+  .landing .site .button { padding: 0.6rem 0.8rem; }
+  .pitch p { font-size: 1.125rem; }
+  .invoice { padding: 1.5rem 1.15rem 1.25rem; font-size: 0.875rem; }
+  .letterhead b { font-size: 1.1875rem; }
+  .parties { gap: 0.5rem; }
+  .sums dl { width: 11rem; }
+  .how ol { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-block: 2rem 2.5rem; }
+  .checks dl div { grid-template-columns: minmax(0, 1fr); }
+  .landing .people { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }
+  .ask form, .booked { padding: 1.35rem 1.15rem; }
+}
+
+@media (max-width: 23rem) {
+  .site { gap: 0.6rem; font-size: 0.9375rem; }
+  .site .name { gap: 0.5rem; }
+  .site .name img { display: none; }
+  .site .name b { white-space: nowrap; font-size: 1.0625rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) { scroll-behavior: smooth; }
+  /* The marks are drawn once, in the order a person would make them. */
+  .wrong path, .tick path { animation: draw 0.3s ease-out both; }
+  .letterhead path { animation-delay: 0.5s; }
+  .wrong path { animation-duration: 0.7s; animation-delay: 0.95s; }
+  .advice { animation: write 0.8s linear 1.7s both; }
+  .sums .pen { animation: write 0.3s linear 2.6s both; }
+  .sums path { animation-delay: 2.9s; }
+  .control path { animation-delay: 3.3s; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -5% -20% 0); } }

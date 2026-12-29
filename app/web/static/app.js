@@ -75,7 +75,13 @@ async function sendForm(form, path, method, done) {
 for (const form of document.querySelectorAll("form[data-api]")) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    sendForm(form, form.dataset.api, form.dataset.method, () => go(form.dataset.then));
+    sendForm(form, form.dataset.api, form.dataset.method, () => {
+      const done = form.dataset.done && document.getElementById(form.dataset.done);
+      if (!done) return go(form.dataset.then);
+      form.hidden = true;
+      done.hidden = false;
+      done.focus();
+    });
   });
 }
 

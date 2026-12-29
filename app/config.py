@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     # The address reports come from, when it isn't the account itself.
     mail_from: str = ""
+    # Where demo requests are emailed, when it isn't the account itself.
+    demo_requests_to: str = ""
     # Vercel sends this with its daily call, so nobody else can set off the emails.
     cron_secret: str = ""
     # The site's own address, for links in emails.
