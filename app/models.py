@@ -228,3 +228,17 @@ class ManualTiming(Base):
     business_id: Mapped[str] = mapped_column(ForeignKey("businesses.id"), index=True)
     seconds: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class DemoRequest(Base):
+    """Someone who asked for a demo on the landing page. It belongs to no business."""
+
+    __tablename__ = "demo_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    company: Mapped[str] = mapped_column(String(200))
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    phone: Mapped[str | None] = mapped_column(String(40))
+    invoices: Mapped[str | None] = mapped_column(String(20))

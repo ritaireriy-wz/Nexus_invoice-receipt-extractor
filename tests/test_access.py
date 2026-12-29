@@ -75,7 +75,7 @@ def test_signed_out_visitors_get_nothing(owner):
     [document] = owner.upload(sample())
     visitor = TestClient(app, follow_redirects=False)
     assert visitor.get(f"/api/documents/{document}").status_code == 401
-    assert visitor.get("/").headers["location"] == "/sign-in"
+    assert visitor.get("/documents").headers["location"] == "/sign-in"
 
 
 def test_removed_people_lose_access_at_once(owner, join, membership_id):

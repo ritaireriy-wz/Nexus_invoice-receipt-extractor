@@ -66,7 +66,7 @@ def send_due(session: Session) -> dict:
                     if name not in built:
                         span = scheduled.Span(item["every"], item["first"], item["last"])
                         built[name] = scheduled.build(session, business, name, span)
-                _send(compose(business, owner, [built[r["report"]] for r in claimed]))
+                send(compose(business, owner, [built[r["report"]] for r in claimed]))
                 result["sent"] += 1
             except (OSError, smtplib.SMTPException):
                 log.exception("A report email could not be sent")
@@ -153,7 +153,7 @@ def compose(business: Business, owner: User, reports: list[dict]) -> EmailMessag
     return message
 
 
-def _send(message: EmailMessage) -> None:
+def send(message: EmailMessage) -> None:
     settings = get_settings()
     # Without this, Python would accept any certificate and could hand over the password.
     checked = ssl.create_default_context()

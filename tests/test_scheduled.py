@@ -184,7 +184,7 @@ def outbox(monkeypatch):
     }.items():
         monkeypatch.setattr(get_settings(), name, value)
     monkeypatch.setattr(mailer, "UNREAL", ())
-    monkeypatch.setattr(mailer, "_send", messages.append)
+    monkeypatch.setattr(mailer, "send", messages.append)
     return messages
 
 
@@ -226,7 +226,7 @@ def test_an_email_that_failed_is_tried_again(owner, outbox, monkeypatch):
         raise OSError("no connection")
 
     with monkeypatch.context() as broken:
-        broken.setattr(mailer, "_send", refuse)
+        broken.setattr(mailer, "send", refuse)
         assert run_cron().status_code == 502
     assert run_cron().status_code == 200
     [message] = to(outbox, owner)

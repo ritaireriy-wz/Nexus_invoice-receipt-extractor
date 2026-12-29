@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10312b">
+  <title>Nexus HK: supplier invoices and receipts, checked</title>
+  <meta name="description" content="Nexus HK reads your supplier invoices and receipts, finds missing eTIMS details, wrong KRA PINs and likely duplicates, and shows you which supplier to call.">
+  <meta property="og:title" content="Nexus HK (Nexus Hakiki)">
+  <meta property="og:description" content="Like having the neighbourhood computer whiz check your invoices.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ site }}/">
+  <meta property="og:image" content="{{ site }}/static/landing/share.png">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/vendor/shantell-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/landing.css">
+</head>
+<body class="landing">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <a class="name" href="/"><img src="/static/icon.svg" alt="" width="36" height="36"><span><b>Nexus HK</b> <small>Nexus Hakiki</small></span></a>
+  <nav aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#checks">What it checks</a>
+    <a href="#accountants">For accountants</a>
+    <a href="#questions">Questions</a>
+  </nav>
+  <div class="enter"><a href="/sign-in">Sign in</a><a class="button" href="#demo">Book a demo</a></div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="pitch">
+    <h1>Like having the neighbourhood computer whiz check your invoices</h1>
+    <p>Nexus HK reads your supplier invoices and receipts. It finds missing eTIMS details, wrong KRA PINs and likely duplicates, so you can call the supplier before your VAT return is due.</p>
+    <p class="actions"><a class="button" href="#demo">Book a demo</a></p>
+    <p class="meaning"><b>Hakiki</b> is Swahili for “verify”.</p>
+  </div>
+
+  <figure class="marked">
+    <div class="invoice">
+      <div class="letterhead">
+        <b>JUA KALI FABRICATORS</b>
+        <span>Along Sample Road, Nairobi</span>
+        <span>P.I.N. No. P000000105J <svg class="tick" viewBox="0 0 24 20" role="img" aria-label="Ticked"><path pathLength="1" d="M3 11c2 1.500 3.500 4 4.500 6.500C10.500 11 15 5.500 21.500 2"/></svg></span>
+      </div>
+      <div class="parties">
+        <div>M/s: Baraka Hardware &amp; Supplies<br><span class="wrong">Customer PIN: P000000999Z<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M28 7C70 -1 150 0 184 9c17 6 14 19-6 24C140 41 50 40 17 32-4 26 0 11 38 5c20-3 48-4 70-3"/></svg></span></div>
+        <div><b>No. 1564</b><br>19-12-2026</div>
+      </div>
+      <p class="pen advice">This isn’t your PIN. Ask Jua Kali to correct it.</p>
+      <table>
+        <thead><tr><th>Qty</th><th>Particulars</th><th class="n">KShs</th></tr></thead>
+        <tbody>
+          <tr><td>2</td><td>Welding repair, gate hinge</td><td class="n">4,800.00</td></tr>
+          <tr><td>3</td><td>Steel shelving unit</td><td class="n">34,500.00</td></tr>
+          <tr><td>6</td><td>Padlock 60mm</td><td class="n">3,840.00</td></tr>
+        </tbody>
+      </table>
+      <div class="sums">
+        <p class="pen">Adds up <svg class="tick" viewBox="0 0 24 20" aria-hidden="true"><path pathLength="1" d="M3 11c2 1.500 3.500 4 4.500 6.500C10.500 11 15 5.500 21.500 2"/></svg></p>
+        <dl><div><dt>Sub total</dt><dd>43,140.00</dd></div><div><dt>V.A.T.</dt><dd>6,902.40</dd></div><div><dt>TOTAL</dt><dd>50,042.40</dd></div></dl>
+      </div>
+      <div class="control">
+        <span>CU INVOICE NO:<br>KRACU0400000004/1564 <svg class="tick" viewBox="0 0 24 20" role="img" aria-label="Ticked"><path pathLength="1" d="M3 11c2 1.500 3.500 4 4.500 6.500C10.500 11 15 5.500 21.500 2"/></svg></span>
+        <img src="/static/landing/sample-qr.svg" alt="" width="56" height="56">
+      </div>
+    </div>
+    <figcaption>A sample invoice. The names, PINs and amounts are made up.</figcaption>
+  </figure>
+</section>
+
+<section class="monthend">
+  <p>You know how month end goes. Some invoices are in email, some are photos on a phone, and the receipts are fading in a box. Someone types them all up. Then the VAT return is due, and one invoice has the wrong PIN.</p>
+  <p class="pen">Let’s catch that one early.</p>
+</section>
+
+<section class="how" id="how">
+  <h2>From a pile of paper to a clean spreadsheet</h2>
+  <ol>
+    <li><h3>Upload</h3><p>Send in PDFs, scans or phone photos, one or many at a time.</p></li>
+    <li><h3>Check</h3><p>Nexus HK reads each one, fills in the details and marks what looks wrong.</p></li>
+    <li><h3>Approve</h3><p>You compare it with the original, fix anything, and decide.</p></li>
+    <li><h3>Export</h3><p>Download the approved records as Excel or CSV for your accountant.</p></li>
+  </ol>
+  <figure class="screen">
+    <picture><source media="(max-width: 44rem)" srcset="/static/landing/review-phone.webp" width="930" height="900">
+    <img src="/static/landing/review.webp" width="1860" height="1090" loading="lazy" alt="The review screen. For the Jua Kali invoice, three of its four tax details are found and “Your PIN” is marked missing or wrong."></picture>
+    <figcaption>The same invoice inside Nexus HK, with sample data.</figcaption>
+  </figure>
+</section>
+
+<section class="checks" id="checks">
+  <div>
+    <h2>It tells you what’s wrong in plain words</h2>
+    <p>Nothing is changed or approved behind your back. If a detail isn’t on the page, it stays blank until you fill it in.</p>
+  </div>
+  <dl>
+    <div><dt>Your KRA PIN</dt><dd>“Your KRA PIN is missing. Ask the supplier to correct it.”</dd></div>
+    <div><dt>eTIMS details</dt><dd>“No KRA control unit invoice number was found.”</dd></div>
+    <div><dt>Duplicates</dt><dd>“Possible duplicate: the same file was uploaded as kifaru-26-1585.pdf.”</dd></div>
+    <div><dt>Totals</dt><dd>“Subtotal, discount and VAT come to 50,042.40, not 52,040.40.”</dd></div>
+    <div><dt>QR codes</dt><dd>“The QR code does not lead to KRA’s website. Do not open it.”</dd></div>
+  </dl>
+</section>
+
+<section class="picture">
+  <div>
+    <h2>See where the money goes, and who to call</h2>
+    <p>The dashboard shows what you spent, how much of it is missing a tax detail, and which supplier to ask first.</p>
+    <p>Choose the reports you want every day, week, two weeks or month.</p>
+  </div>
+  <figure class="screen">
+    <picture><source media="(max-width: 44rem)" srcset="/static/landing/dashboard-phone.webp" width="1145" height="640">
+    <img src="/static/landing/dashboard.webp" width="1860" height="1090" loading="lazy" alt="The dashboard, listing the suppliers whose invoices are missing eTIMS details."></picture>
+    <figcaption>The dashboard, with sample data.</figcaption>
+  </figure>
+</section>
+
+<section class="people">
+  <div id="accountants">
+    <h2>Accountants get one login for all their clients</h2>
+    <p>Each client adds you to their workspace. You see their documents, dashboard and reports, and download the records you need. Approving stays with the client.</p>
+  </div>
+  <div>
+    <h2>Your papers stay your business</h2>
+    <p>Every company has its own workspace, and other companies can’t open it. Staff see only what they uploaded. Owners decide who gets in, and every edit and approval is kept in a history.</p>
+  </div>
+</section>
+
+<section class="questions" id="questions">
+  <h2>Questions people ask</h2>
+  <div>
+    <details><summary>Which files can I upload?</summary><p>PDF, JPG and PNG. A clear phone photo works too.</p></details>
+    <details><summary>Do I have to change my accounting system?</summary><p>No. Nexus HK works beside it. You download approved records as Excel or CSV and use them where you already work.</p></details>
+    <details><summary>Who can see our documents?</summary><p>Only people the owner adds. Staff see their own uploads. Bookkeepers, owners and your outside accountant see everything in your workspace.</p></details>
+    <details><summary>How do we get set up?</summary><p>Book a demo first. If it suits you, we create your workspace, then you add your staff and choose what each person can do.</p></details>
+    <details><summary>Does it file my VAT return?</summary><p>No. It gets your purchase records ready and shows the gaps. You or your accountant file the return. Nexus HK is not a KRA service, and KRA decides whether to accept a claim.</p></details>
+  </div>
+</section>
+
+<section class="ask" id="demo">
+  <div>
+    <p class="pen">Karibu!</p>
+    <h2>Book a demo</h2>
+    <p>Tell us a little about your business. We’ll get in touch to agree a time and show you how it works, step by step.</p>
+  </div>
+  <div>
+    <form method="post" data-api="/api/demo-requests" data-done="booked">
+      <label>Your name <input name="name" autocomplete="name" required maxlength="120"></label>
+      <label>Company <input name="company" autocomplete="organization" required maxlength="120"></label>
+      <label>Work email <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label>Phone (optional) <input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+      <label>Supplier invoices and receipts a month
+        <select name="invoices"><option value="">Not sure</option><option>Under 50</option><option>50 to 200</option><option>200 to 500</option><option>Over 500</option></select></label>
+      <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <p class="problem" role="alert" hidden></p>
+      <button>Book a demo</button>
+      <small>We use these details only to arrange your demo.</small>
+    </form>
+    <div id="booked" class="booked" tabindex="-1" hidden>
+      <h3>Asante. We have your request.</h3>
+      <p>We’ll contact you to agree a time for your demo.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p><b>Nexus HK</b> is short for Nexus Hakiki.</p>
+  <nav aria-label="Footer"><a href="#how">How it works</a><a href="#questions">Questions</a><a href="#demo">Book a demo</a><a href="/sign-in">Sign in</a></nav>
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
