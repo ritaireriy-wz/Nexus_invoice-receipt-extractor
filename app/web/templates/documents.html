@@ -4,7 +4,7 @@
 {% macro link(name, page=1) %}/documents?{{ {'show': name, 'supplier': supplier or '', 'evidence': evidence or '', 'from': first or '', 'to': last or '', 'page': page} | urlencode }}{% endmacro %}
 {% block content %}
 <div class="heading"><h1>{% if supplier %}{{ supplier }}{% else %}Documents{% endif %}</h1>
-  {% if member.can("upload") %}<a class="button" href="/upload">Upload documents</a>{% endif %}</div>
+  {% if member.can("upload") %}<a class="button" href="/upload">{{ ui.icon("upload") }}Upload documents</a>{% endif %}</div>
 {% if supplier or evidence or first or last %}
 <p class="filtered">Showing {{ "documents with missing eTIMS details" if evidence == "missing" else "some documents" }}{% if first and last %} from {{ first | month }} to {{ last | month }}{% endif %}. <a href="/documents">Show all documents</a></p>
 {% endif %}
@@ -29,7 +29,7 @@
   {% endfor %}
   </tbody>
 </table>
-<p class="key">The four boxes are supplier PIN, your PIN, KRA invoice number and KRA QR link. An open box is missing.</p>
+<p class="key">The four marks are supplier PIN, your PIN, KRA invoice number and KRA QR link. A red cross means missing or wrong.</p>
 <nav class="pager" aria-label="Pages">{% if number > 1 %}<a href="{{ link(show, number - 1) }}">Newer</a>{% endif %}{% if more %}<a href="{{ link(show, number + 1) }}">Older</a>{% endif %}</nav>
 {% else %}
 <section class="empty"><h2>No documents here</h2>

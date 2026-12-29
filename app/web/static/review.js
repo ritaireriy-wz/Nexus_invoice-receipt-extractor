@@ -20,7 +20,17 @@ const readLines = () =>
     Object.fromEntries([...row.querySelectorAll("[data-part]")].map((i) => [i.dataset.part, i.value])),
   );
 
-/** Shows what depends on the values: sections, the four tax boxes, warnings and the button. */
+function icon(name) {
+  const picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  picture.setAttribute("class", "ico");
+  picture.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", `/static/icons.svg#${name}`);
+  picture.append(use);
+  return picture;
+}
+
+/** Shows what depends on the values: sections, the four tax details, warnings and the button. */
 function render() {
   for (const part of document.querySelectorAll("[data-only]")) {
     part.hidden = part.dataset.only !== record.doc_type;
@@ -35,7 +45,9 @@ function render() {
       const name = document.createElement("b");
       name.textContent = part.name;
       box.className = part.ok ? "ok" : "gap";
-      box.append(name, record.exclusion_reason ? "Not needed" : part.ok ? "Found" : "Missing or wrong");
+      const state = document.createElement("span");
+      state.textContent = record.exclusion_reason ? "Not needed" : part.ok ? "Found" : "Missing or wrong";
+      box.append(icon(part.ok ? "tick" : "cross"), name, state);
       return box;
     }),
   );
