@@ -10,7 +10,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-{% if member %}
+{% block header %}{% if member %}
 {% set path = request.url.path %}
 {% set links %}
   {% if member.can("dashboard") %}<a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Dashboard</a>{% endif %}
@@ -37,7 +37,7 @@
     <div class="who">{{ who }}</div>
   </div>
 </dialog>
-{% endif %}
+{% endif %}{% endblock %}
 <main id="main" class="{% block width %}{% endblock %}">
 {% block content %}{% endblock %}
 </main>

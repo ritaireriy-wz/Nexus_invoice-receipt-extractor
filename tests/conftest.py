@@ -94,7 +94,10 @@ def join():
         response = owner.http.post(
             "/api/people", json={"name": role.title(), "email": email, "role": role}
         )
-        return Person(email, response.json()["first_password"])
+        token = response.json()["link"].rsplit("/", 1)[1]
+        body = {"token": token, "password": PASSWORD}
+        assert TestClient(app).post("/api/choose-password", json=body).status_code == 200
+        return Person(email)
 
     return add
 

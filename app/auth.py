@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import session_dependency
-from app.models import Business, Membership, User
+from app.models import Admin, Business, Membership, PausedBusiness, User
 from app.permissions import can
 
 _COST = {"n": 2**15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
@@ -24,6 +24,11 @@ _failures_lock = threading.Lock()
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
     return f"{salt.hex()}${hashlib.scrypt(password.encode(), salt=salt, **_COST).hex()}"
+
+
+def has_joined(user: User) -> bool:
+    """Someone invited has no password until they use their link."""
+    return bool(user.password_hash)
 
 
 def check_password(password: str, stored: str) -> bool:
@@ -44,7 +49,8 @@ def sign_in(session: Session, email: str, password: str) -> User:
         if len(recent) >= _MAX_FAILURES:
             raise HTTPException(429, "Too many attempts. Wait 15 minutes and try again.")
     user = session.scalar(select(User).where(User.email == email))
-    if not check_password(password, user.password_hash if user else _NOBODY) or not user:
+    known = user if user and has_joined(user) else None
+    if not check_password(password, known.password_hash if known else _NOBODY) or not known:
         with _failures_lock:
             _failures.setdefault(email, []).append(time.time())
         raise HTTPException(401, "That email and password don't match.")
@@ -70,15 +76,40 @@ class Member:
         return can(self.role, action)
 
 
-def find_member(request: Request, session: Session) -> Member | None:
-    """Reads access from the database each time, so removing someone takes effect at once."""
+def is_admin(session: Session, user: User) -> bool:
+    return session.get(Admin, user.id) is not None
+
+
+def open_memberships(user_id: str):
+    """The workspaces someone can open now, leaving out any that are paused."""
+    return select(Membership).where(
+        Membership.user_id == user_id,
+        Membership.active.is_(True),
+        Membership.business_id.not_in(select(PausedBusiness.business_id)),
+    )
+
+
+def find_user(request: Request, session: Session) -> User | None:
     user_id = request.session.get("user")
     user = session.get(User, user_id) if user_id else None
     if not user or request.session.get("mark") != password_mark(user):
         return None
-    memberships = session.scalars(
-        select(Membership).where(Membership.user_id == user.id, Membership.active.is_(True))
-    ).all()
+    return user
+
+
+def current_user(request: Request, session: Session = Depends(session_dependency)) -> User:
+    user = find_user(request, session)
+    if not user:
+        raise HTTPException(401, "Sign in to continue.")
+    return user
+
+
+def find_member(request: Request, session: Session) -> Member | None:
+    """Reads access from the database each time, so removing someone takes effect at once."""
+    user = find_user(request, session)
+    if not user:
+        return None
+    memberships = session.scalars(open_memberships(user.id)).all()
     if not memberships:
         return None
     chosen = request.session.get("business")

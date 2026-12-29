@@ -1,0 +1,9 @@
+{% autoescape false %}Hello {{ user.name }},
+
+{% if joined %}Someone asked for a new password for your Nexus HK account. Choose one here:{% else %}You have been invited to {{ workspace or "your company's workspace" }} on Nexus HK, where supplier invoices and receipts are checked. Choose a password to join:{% endif %}
+
+{{ link }}
+
+The link works once, for {{ "1 hour" if joined else "7 days" }}.
+{% if joined %}If you didn't ask for this, ignore this email. Your password stays the same.{% else %}If you weren't expecting this, ignore this email.{% endif %}
+{% endautoescape %}
