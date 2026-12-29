@@ -125,9 +125,11 @@ def sign_up_page(request: Request):
 def dashboard_page(
     request: Request,
     period=Depends(period_from_query),
-    member: Member = Depends(current_member),
     session: Session = Db,
 ):
+    member = find_member(request, session)
+    if not member:
+        return page(request, "landing.html", site=get_settings().address)
     if not member.can("dashboard"):
         return RedirectResponse("/documents", status_code=303)
     suppliers, categories = reports.filter_choices(session, member.business.id)

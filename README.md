@@ -114,6 +114,12 @@ The first visit after a quiet spell is slower while the app starts. Vercel's fre
 
 **Keep real customer documents off the demo.** Retention settings and a security review come first.
 
+## Landing page and demo requests
+
+Visitors who aren't signed in see a landing page for **Nexus HK** (short for Nexus Hakiki) at the site's address. People who are signed in go straight to the dashboard. The words are in `app/web/templates/landing.html`.
+
+**Book a demo** saves each request in the `demo_requests` table. Read them in Neon's SQL editor with `SELECT * FROM demo_requests ORDER BY created_at DESC`, or run `python -m app.demo` where the app has its database settings. Once email is set up as described below, each new request is also emailed to `SMTP_USER`, or to `DEMO_REQUESTS_TO` if you set it.
+
 ## Reports
 
 The owner opens **Reports** and chooses how often each one arrives: every day, week, two weeks or month, or never. A new report is marked on the dashboard until it has been opened. Any day, week or month can also be looked up at any time.

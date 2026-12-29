@@ -2,13 +2,14 @@
 {% block title %}Sign in{% endblock %}
 {% block width %}door{% endblock %}
 {% block content %}
-<img src="/static/icon.svg" alt="" width="52" height="52">
-<h1>Sign in to your invoices and receipts</h1>
+<a href="/"><img src="/static/icon.svg" alt="Nexus HK home page" width="52" height="52"></a>
+<h1>Sign in to Nexus HK</h1>
 <form method="post" data-api="/api/sign-in" data-then="/">
   <label>Email <input name="email" type="email" autocomplete="username" required autofocus></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
   <p class="problem" hidden></p>
   <button>Sign in</button>
 </form>
-{% if signup %}<p>New here? <a href="/sign-up">Set up your business</a></p>{% endif %}
+{% if signup %}<p>New here? <a href="/sign-up">Set up your business</a></p>
+{% else %}<p>New to Nexus HK? <a href="/#demo">Book a demo</a></p>{% endif %}
 {% endblock %}
