@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Invoice and Receipt Extractor. A paper invoice becomes a checked record, with a missing buyer PIN flagged for review." width="100%">
+  <img src="docs/assets/banner.svg" alt="Nexus HK. A paper invoice becomes a checked record, with a missing buyer PIN flagged for review." width="100%">
 </p>
 
 <p align="center">
@@ -8,6 +8,8 @@
   <img src="https://img.shields.io/badge/FastAPI-1E8A66?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/market-Kenya-184239?style=flat-square" alt="Market: Kenya">
 </p>
+
+<h1 align="center">Nexus HK</h1>
 
 <p align="center">
   <b>Turn supplier invoices and receipts into records your accountant can use,<br>and find missing tax details while there is still time to fix them.</b>
@@ -196,18 +198,27 @@ pytest
 ruff check .
 ```
 
+| Where | What is there |
+|---|---|
+| `app/api/` | Every change: accounts, documents, reports and settings |
+| `app/web/` | The pages, styles and scripts |
+| `app/extraction/` | Reading text and fields from a file |
+| `app/checks.py` | The checks shown before approval |
+| `app/reports.py`, `app/scheduled.py` | Dashboard figures, exports and regular reports |
+| `app/admin.py`, `app/team.py`, `app/links.py` | Companies, people and invitations |
+| `samples/`, `tests/` | Made-up documents, and the tests |
+
 VAT rates and their dates are in `app/tax_rates.json`. Check them against KRA before each filing season.
 
 ## Roadmap
 
-- [x] Draft the requirements
-- [x] **Extraction:** measure accuracy on 120 made-up documents
-- [ ] **Extraction:** measure accuracy on real, anonymised documents
-- [x] **Service:** uploads, background processing, storage and sign-in
-- [x] **Review, dashboard and export:** the first complete demo
-- [ ] **Pilot readiness:** retention settings, database migrations, a security review and deployment
-- [ ] **Accounting connection:** one tool, chosen with pilot customers
-- [ ] **WhatsApp intake:** send documents in by message
+Working today: reading documents, checks, review, dashboard, reports, exports, company workspaces and invitations.
+
+1. [**Safe for a real pilot:**](https://github.com/ritaireriy-wz/Nexus_invoice-receipt-extractor/milestone/1) stronger approval rules, database updates, backups and a test on real invoices
+2. [**Ready for tax season:**](https://github.com/ritaireriy-wz/Nexus_invoice-receipt-extractor/milestone/2) the value at risk, messages to suppliers, KRA lookups and a year-end pack
+3. [**Easy every day:**](https://github.com/ritaireriy-wz/Nexus_invoice-receipt-extractor/milestone/3) WhatsApp, M-Pesa matching, bills due and Swahili
+4. [**Built for accountants:**](https://github.com/ritaireriy-wz/Nexus_invoice-receipt-extractor/milestone/4) many clients in one view, prepare and review, working papers
+5. [**Ready to sell widely:**](https://github.com/ritaireriy-wz/Nexus_invoice-receipt-extractor/milestone/5) plans, M-Pesa payment, free trials and help
 
 ## Privacy and limits
 

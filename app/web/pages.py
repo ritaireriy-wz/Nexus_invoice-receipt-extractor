@@ -11,7 +11,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import admin, documents, links, reports, scheduled, team
-from app.api import ReportName, full, history, period_from_query, span_from_query
+from app.api.documents import full, history
+from app.api.reports import ReportName, period_from_query, span_from_query
 from app.auth import (
     Member,
     current_member,
@@ -41,8 +42,8 @@ STATUSES = {
     "exported": "Exported",
     "failed": "Failed",
 }
-WEEKDAYS = "Mon Tue Wed Thu Fri Sat Sun".split()
-MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
 def month_name(text: str) -> str:

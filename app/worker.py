@@ -8,6 +8,7 @@ A hosted copy has neither. There, read_now() reads each document during the uplo
 
 import logging
 import threading
+from contextlib import suppress
 from datetime import timedelta
 
 from sqlalchemy import update
@@ -71,7 +72,5 @@ def run(stop: threading.Event) -> None:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    try:
+    with suppress(KeyboardInterrupt):
         run(threading.Event())
-    except KeyboardInterrupt:
-        pass
