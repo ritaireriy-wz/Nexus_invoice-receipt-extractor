@@ -1,9 +1,9 @@
-<!doctype html>
+{% import "parts.html" as ui %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10312b">
+  <meta name="theme-color" content="#fbc926">
   <title>Nexus HK: supplier invoices and receipts, checked</title>
   <meta name="description" content="Nexus HK reads your supplier invoices and receipts, finds missing eTIMS details, wrong KRA PINs and likely duplicates, and shows you which supplier to call.">
   <meta property="og:title" content="Nexus HK (Nexus Hakiki)">
@@ -20,7 +20,7 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site">
-  <a class="name" href="/"><img src="/static/icon.svg" alt="" width="36" height="36"><span><b>Nexus HK</b> <small>Nexus Hakiki</small></span></a>
+  <a class="name" href="/"><img src="/static/icon.svg" alt="" width="42" height="42"><span><b>Nexus HK</b> <small>Nexus Hakiki</small></span></a>
   <nav aria-label="Main">
     <a href="#how">How it works</a>
     <a href="#checks">What it checks</a>
@@ -40,7 +40,7 @@
   </div>
 
   <figure class="marked">
-    <div class="invoice">
+    <div class="copies"><div class="invoice">
       <div class="letterhead">
         <b>JUA KALI FABRICATORS</b>
         <span>Along Sample Road, Nairobi</span>
@@ -67,7 +67,7 @@
         <span>CU INVOICE NO:<br>KRACU0400000004/1564 <svg class="tick" viewBox="0 0 24 20" role="img" aria-label="Ticked"><path pathLength="1" d="M3 11c2 1.500 3.500 4 4.500 6.500C10.500 11 15 5.500 21.500 2"/></svg></span>
         <img src="/static/landing/sample-qr.svg" alt="" width="56" height="56">
       </div>
-    </div>
+    </div></div>
     <figcaption>A sample invoice. The names, PINs and amounts are made up.</figcaption>
   </figure>
 </section>
@@ -80,14 +80,14 @@
 <section class="how" id="how">
   <h2>From a pile of paper to a clean spreadsheet</h2>
   <ol>
-    <li><h3>Upload</h3><p>Send in PDFs, scans or phone photos, one or many at a time.</p></li>
-    <li><h3>Check</h3><p>Nexus HK reads each one, fills in the details and marks what looks wrong.</p></li>
-    <li><h3>Approve</h3><p>You compare it with the original, fix anything, and decide.</p></li>
-    <li><h3>Export</h3><p>Download the approved records as Excel or CSV for your accountant.</p></li>
+    <li>{{ ui.icon("camera") }}<h3>Upload</h3><p>Send in PDFs, scans or phone photos, one or many at a time.</p></li>
+    <li>{{ ui.icon("search") }}<h3>Check</h3><p>Nexus HK reads each one, fills in the details and marks what looks wrong.</p></li>
+    <li>{{ ui.icon("stamp") }}<h3>Approve</h3><p>You compare it with the original, fix anything, and decide.</p></li>
+    <li>{{ ui.icon("xls") }}<h3>Export</h3><p>Download the approved records as Excel or CSV for your accountant.</p></li>
   </ol>
   <figure class="screen">
-    <picture><source media="(max-width: 44rem)" srcset="/static/landing/review-phone.webp" width="930" height="900">
-    <img src="/static/landing/review.webp" width="1860" height="1090" loading="lazy" alt="The review screen. For the Jua Kali invoice, three of its four tax details are found and “Your PIN” is marked missing or wrong."></picture>
+    <picture><source media="(max-width: 44rem)" srcset="/static/landing/review-phone.webp" width="976" height="944">
+    <img src="/static/landing/review.webp" width="1860" height="1089" loading="lazy" alt="The review screen. For the Jua Kali invoice, three of its four tax details are found and “Your PIN” is marked missing or wrong."></picture>
     <figcaption>The same invoice inside Nexus HK, with sample data.</figcaption>
   </figure>
 </section>
@@ -98,11 +98,11 @@
     <p>Nothing is changed or approved behind your back. If a detail isn’t on the page, it stays blank until you fill it in.</p>
   </div>
   <dl>
-    <div><dt>Your KRA PIN</dt><dd>“Your KRA PIN is missing. Ask the supplier to correct it.”</dd></div>
-    <div><dt>eTIMS details</dt><dd>“No KRA control unit invoice number was found.”</dd></div>
-    <div><dt>Duplicates</dt><dd>“Possible duplicate: the same file was uploaded as kifaru-26-1585.pdf.”</dd></div>
-    <div><dt>Totals</dt><dd>“Subtotal, discount and VAT come to 50,042.40, not 52,040.40.”</dd></div>
-    <div><dt>QR codes</dt><dd>“The QR code does not lead to KRA’s website. Do not open it.”</dd></div>
+    <div><dt>{{ ui.icon("pin") }}Your KRA PIN</dt><dd>“Your KRA PIN is missing. Ask the supplier to correct it.”</dd></div>
+    <div><dt>{{ ui.icon("receipt") }}eTIMS details</dt><dd>“No KRA control unit invoice number was found.”</dd></div>
+    <div><dt>{{ ui.icon("duplicate") }}Duplicates</dt><dd>“Possible duplicate: the same file was uploaded as kifaru-26-1585.pdf.”</dd></div>
+    <div><dt>{{ ui.icon("total") }}Totals</dt><dd>“Subtotal, discount and VAT come to 50,042.40, not 52,040.40.”</dd></div>
+    <div><dt>{{ ui.icon("qr") }}QR codes</dt><dd>“The QR code does not lead to KRA’s website. Do not open it.”</dd></div>
   </dl>
 </section>
 
@@ -113,8 +113,8 @@
     <p>Choose the reports you want every day, week, two weeks or month.</p>
   </div>
   <figure class="screen">
-    <picture><source media="(max-width: 44rem)" srcset="/static/landing/dashboard-phone.webp" width="1145" height="640">
-    <img src="/static/landing/dashboard.webp" width="1860" height="1090" loading="lazy" alt="The dashboard, listing the suppliers whose invoices are missing eTIMS details."></picture>
+    <picture><source media="(max-width: 44rem)" srcset="/static/landing/dashboard-phone.webp" width="1008" height="996">
+    <img src="/static/landing/dashboard.webp" width="1860" height="1089" loading="lazy" alt="The dashboard, listing the suppliers whose invoices are missing eTIMS details."></picture>
     <figcaption>The dashboard, with sample data.</figcaption>
   </figure>
 </section>

@@ -1,8 +1,10 @@
+{% macro icon(name) %}<svg class="ico" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"/></svg>{% endmacro %}
+
 {% macro status(value) %}<span class="status {{ value }}">{{ STATUSES[value] }}</span>{% endmacro %}
 
 {% macro strip(parts) %}
 <span class="strip" role="img" aria-label="eTIMS details: {% for p in parts %}{{ p.name }} {{ 'found' if p.ok else 'missing' }}{{ ', ' if not loop.last }}{% endfor %}">
-{%- for p in parts %}<i class="{{ 'ok' if p.ok else 'gap' }}" title="{{ p.name }}: {{ 'found' if p.ok else 'missing' }}"></i>{% endfor -%}
+{%- for p in parts %}<svg class="ico {{ 'ok' if p.ok else 'gap' }}"><title>{{ p.name }}: {{ 'found' if p.ok else 'missing' }}</title><use href="/static/icons.svg#{{ 'tick' if p.ok else 'cross' }}"/></svg>{% endfor -%}
 </span>
 {% endmacro %}
 

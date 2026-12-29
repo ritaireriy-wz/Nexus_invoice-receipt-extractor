@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-first_build-1E8A66?style=flat-square" alt="Status: first build">
-  <img src="https://img.shields.io/badge/Python-3.11%2B-10312B?style=flat-square&logo=python&logoColor=white" alt="Python 3.11 or later">
-  <img src="https://img.shields.io/badge/FastAPI-1E8A66?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
-  <img src="https://img.shields.io/badge/market-Kenya-184239?style=flat-square" alt="Market: Kenya">
+  <img src="https://img.shields.io/badge/status-first_build-1F3AA8?style=flat-square" alt="Status: first build">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-1C1D22?style=flat-square&logo=python&logoColor=white" alt="Python 3.11 or later">
+  <img src="https://img.shields.io/badge/FastAPI-1F3AA8?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/market-Kenya-B8231A?style=flat-square" alt="Market: Kenya">
 </p>
 
 <h1 align="center">Nexus HK</h1>

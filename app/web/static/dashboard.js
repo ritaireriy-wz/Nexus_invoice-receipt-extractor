@@ -8,7 +8,7 @@ const short = new Intl.NumberFormat("en", { notation: "compact", maximumFraction
 const month = new Intl.DateTimeFormat("en-GB", { month: "short" });
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 
-Chart.defaults.font.family = '"Hanken Grotesk", system-ui, sans-serif';
+Chart.defaults.font.family = '"Archivo", system-ui, sans-serif';
 Chart.defaults.font.size = 13;
 Chart.defaults.color = colour("--muted");
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
@@ -64,7 +64,7 @@ document.fonts.ready.then(() => {
       border: { display: false },
       ticks: { maxTicksLimit: 5, padding: 8, callback: (value) => short.format(value) },
     };
-    const names = { grid: { display: false }, border: { color: "#93a59d" }, ticks: { autoSkip: false, maxRotation: 0 } };
+    const names = { grid: { display: false }, border: { color: colour("--rule") }, ticks: { autoSkip: false, maxRotation: 0 } };
     if (!across && rows.length > 9) names.ticks = { autoSkip: true, maxRotation: 0 };
     new Chart(holder.querySelector("canvas"), {
       type: "bar",
@@ -73,9 +73,9 @@ document.fonts.ready.then(() => {
         datasets: [
           {
             data: rows.map((r) => r.total),
-            backgroundColor: colour("--leaf"),
-            hoverBackgroundColor: colour("--forest"),
-            borderRadius: 4,
+            backgroundColor: colour("--blue"),
+            hoverBackgroundColor: colour("--navy"),
+            borderRadius: 0,
             maxBarThickness: across ? 20 : 44,
           },
         ],

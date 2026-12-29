@@ -6,12 +6,12 @@
 <div class="heading">
   <h1>Purchases, {{ period.first | month }} to {{ period.last | month }}</h1>
   {% if member.can("export") and data.documents %}
-  <div class="actions"><button type="button" data-export="xlsx">Download Excel</button>
-    <button type="button" class="quiet" data-export="csv">Download CSV</button></div>
+  <div class="actions"><button type="button" data-export="xlsx">{{ ui.icon("xls") }}Download Excel</button>
+    <button type="button" class="quiet" data-export="csv">{{ ui.icon("csv") }}Download CSV</button></div>
   {% endif %}
 </div>
 
-{% if new_reports %}<p class="fresh"><a href="/reports">{{ new_reports | length }} new report{{ '' if new_reports | length == 1 else 's' }}</a> {{ new_reports | map(attribute="title") | join(", ") }}</p>{% endif %}
+{% if new_reports %}<p class="fresh">{{ ui.icon("reports") }}<a href="/reports">{{ new_reports | length }} new report{{ '' if new_reports | length == 1 else 's' }}</a> {{ new_reports | map(attribute="title") | join(", ") }}</p>{% endif %}
 
 <form class="filters" method="get" action="/">
   <label>From <input type="month" name="from" value="{{ period.first }}" required></label>
@@ -25,17 +25,17 @@
 
 {% macro queue() %}
 <section class="queue" aria-label="Waiting for you">
-  <a href="/documents?show=review"><b>{{ q.waiting }}</b> waiting for review</a>
-  <a href="/documents?show=review" class="{{ 'warn' if q.duplicates }}"><b>{{ q.duplicates }}</b> possible duplicate{{ '' if q.duplicates == 1 else 's' }}</a>
-  {% if q.reading %}<a href="/documents?show=reading"><b>{{ q.reading }}</b> being read</a>{% endif %}
-  {% if q.failed %}<a href="/documents?show=failed" class="warn"><b>{{ q.failed }}</b> could not be read</a>{% endif %}
-  <span><b>{{ q.next_vat_date | day }}</b> next VAT return, in {{ q.days_to_vat }} day{{ '' if q.days_to_vat == 1 else 's' }}</span>
+  <a href="/documents?show=review">{{ ui.icon("review") }}<b>{{ q.waiting }}</b> waiting for review</a>
+  <a href="/documents?show=review" class="{{ 'warn' if q.duplicates }}">{{ ui.icon("duplicate") }}<b>{{ q.duplicates }}</b> possible duplicate{{ '' if q.duplicates == 1 else 's' }}</a>
+  {% if q.reading %}<a href="/documents?show=reading">{{ ui.icon("reading") }}<b>{{ q.reading }}</b> being read</a>{% endif %}
+  {% if q.failed %}<a href="/documents?show=failed" class="warn">{{ ui.icon("failed") }}<b>{{ q.failed }}</b> could not be read</a>{% endif %}
+  <span>{{ ui.icon("calendar") }}<b>{{ q.next_vat_date | day }}</b> next VAT return, in {{ q.days_to_vat }} day{{ '' if q.days_to_vat == 1 else 's' }}</span>
 </section>
 {% endmacro %}
 
 {% macro money() %}
 <div class="lead">
-  <section class="slip" aria-label="Approved purchases">
+  <div class="book"><section class="slip" aria-label="Approved purchases">
     <h2>Approved purchases</h2>
     <dl>
       <div><dt>Invoices and receipts</dt><dd>{{ data.bought | money }}</dd></div>
@@ -47,11 +47,11 @@
     {% for o in data.other_currencies %}
     <p>Also {{ o.currency }} {{ o.total | money }} on {{ o.documents }} document{{ '' if o.documents == 1 else 's' }}, not included above.</p>
     {% endfor %}
-  </section>
+  </section></div>
   <section class="gaps">
     <h2>Missing eTIMS details</h2>
     {% if data.missing.documents %}
-    <p class="figure"><b>KSh {{ data.missing.total | whole }}</b> of purchases lack at least one detail. That includes KSh {{ data.missing.vat | whole }} of VAT.</p>
+    <p class="figure"><b>KSh {{ data.missing.total | whole }}</b> of purchases lack at least one detail, including KSh {{ data.missing.vat | whole }} of VAT.</p>
     <ul class="ranked">
       {% for g in data.missing.suppliers[:6] %}
       <li><a href="/documents?{{ {'supplier': g.supplier, 'evidence': 'missing', 'show': 'approved', 'from': period.first, 'to': period.last} | urlencode }}">
