@@ -32,7 +32,6 @@
 .landing .hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 4.5rem; align-items: center; padding-block: 3rem 6rem; }
 .pitch p { margin: 1.5rem 0 0; font-size: 1.25rem; max-width: 34rem; }
 .pitch .actions { margin-top: 2rem; }
-.pitch .meaning { margin-top: 1.25rem; font-size: 1rem; color: var(--muted); }
 
 /* The invoice, printed the way small suppliers print them, then marked by hand */
 .marked figcaption { text-align: center; }
