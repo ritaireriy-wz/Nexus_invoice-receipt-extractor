@@ -232,84 +232,88 @@ def _need(document: Document, *statuses: str) -> None:
 def correct(session: Session, member: Member, document: Document, changes: dict) -> None:
     """Applies corrections and records each one with its old and new value."""
     _need(document, "needs_review")
-    problems: dict[str, str] = {}
-    updates: dict[str, object] = {}
-    for name, value in changes.items():
-        blank = value is None or value == ""
-        if name in TEXT_FIELDS:
-            updates[name] = clean_text(name, value)
-        elif name in MONEY_FIELDS:
-            updates[name] = None if blank else to_cents(value)
-            if not blank and (updates[name] is None or updates[name] < 0):
-                problems[name] = "Enter an amount, such as 1,250.00."
-        elif name in DATE_FIELDS:
-            updates[name] = None if blank else to_date(value)
-            if not blank and updates[name] is None:
-                problems[name] = "Enter a date, such as 2026-12-28."
-        elif name == "doc_type":
-            updates[name] = value
-            if value not in DOC_TYPES:
-                problems[name] = "Choose a document type."
-        elif name == "category":
-            updates[name] = value or None
-            if value and value not in member.business.categories:
-                problems[name] = "Choose a category from the list."
-        elif name == "exclusion_reason":
-            updates[name] = value or None
-            if value and value not in EXCLUSIONS:
-                problems[name] = "Choose a reason from the list."
-        elif name == "original_not_held":
-            updates[name] = bool(value)
-        elif name == "original_id":
-            updates[name] = value or None
-            if value:
-                _check_original(session, member, document, value)
-        elif name != "line_items":
-            problems[name] = "This field can't be changed."
-    lines = None
-    if "line_items" in changes:
-        lines, line_problem = _read_lines(changes["line_items"] or [])
-        if line_problem:
-            problems["line_items"] = line_problem
+    updates, lines, problems = _read_changes(session, member, document, changes)
     if problems:
         raise HTTPException(422, problems)
+    _settle_original(document, updates)
+
+    def note(name: str, old: str | None, new: str | None) -> None:
+        business, who = member.business.id, member.user.name
+        record(session, business, who, "Corrected", document.id, LABELS[name], old, new)
+
+    for name, value in updates.items():
+        old = getattr(document, name)
+        if old != value:
+            setattr(document, name, value)
+            note(name, _show(session, name, old), _show(session, name, value))
+    if lines is not None:
+        before, after = describe_lines(document.lines), describe_lines(lines)
+        if before != after:
+            document.lines = lines
+            note("line_items", before, after)
+    refresh(document, member.business)
+    session.commit()
+
+
+def _read_changes(
+    session: Session, member: Member, document: Document, changes: dict
+) -> tuple[dict[str, object], list[LineItem] | None, dict[str, str]]:
+    """The new values, the new lines if they were sent, and what is wrong with any of them."""
+    updates: dict[str, object] = {}
+    problems: dict[str, str] = {}
+    for name, value in changes.items():
+        if name == "line_items":
+            continue
+        if name == "original_id" and value:
+            _check_original(session, member, document, value)
+        updates[name], problem = _read_field(member.business, name, value)
+        if problem:
+            problems[name] = problem
+    lines = None
+    if "line_items" in changes:
+        lines, problem = _read_lines(changes["line_items"] or [])
+        if problem:
+            problems["line_items"] = problem
+    return updates, lines, problems
+
+
+def _read_field(business: Business, name: str, value) -> tuple[object, str | None]:
+    """One corrected value as it will be stored, and what is wrong with it, if anything."""
+    blank = value is None or value == ""
+    if name in TEXT_FIELDS:
+        return clean_text(name, value), None
+    if name in MONEY_FIELDS:
+        cents = None if blank else to_cents(value)
+        wrong = not blank and (cents is None or cents < 0)
+        return cents, "Enter an amount, such as 1,250.00." if wrong else None
+    if name in DATE_FIELDS:
+        day = None if blank else to_date(value)
+        wrong = not blank and day is None
+        return day, "Enter a date, such as 2026-12-28." if wrong else None
+    if name == "doc_type":
+        return value, None if value in DOC_TYPES else "Choose a document type."
+    if name == "original_id":
+        return value or None, None
+    if name == "original_not_held":
+        return bool(value), None
+    choices = {
+        "category": (business.categories, "Choose a category from the list."),
+        "exclusion_reason": (EXCLUSIONS, "Choose a reason from the list."),
+    }
+    if name not in choices:
+        return None, "This field can't be changed."
+    allowed, problem = choices[name]
+    return value or None, problem if value and value not in allowed else None
+
+
+def _settle_original(document: Document, updates: dict) -> None:
+    """A credit note has a linked invoice or says it isn't held, never both. Others have neither."""
     if updates.get("original_id"):
         updates["original_not_held"] = False
     elif updates.get("original_not_held"):
         updates["original_id"] = None
     if updates.get("doc_type", document.doc_type) != "credit_note":
         updates |= {"original_id": None, "original_not_held": False}
-
-    for name, value in updates.items():
-        old = getattr(document, name)
-        if old != value:
-            setattr(document, name, value)
-            record(
-                session,
-                member.business.id,
-                member.user.name,
-                "Corrected",
-                document.id,
-                LABELS[name],
-                _show(session, name, old),
-                _show(session, name, value),
-            )
-    if lines is not None:
-        before, after = describe_lines(document.lines), describe_lines(lines)
-        if before != after:
-            document.lines = lines
-            record(
-                session,
-                member.business.id,
-                member.user.name,
-                "Corrected",
-                document.id,
-                LABELS["line_items"],
-                before,
-                after,
-            )
-    refresh(document, member.business)
-    session.commit()
 
 
 def _check_original(session, member, document, original_id: str) -> None:
