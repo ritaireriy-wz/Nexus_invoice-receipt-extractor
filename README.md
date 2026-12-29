@@ -60,18 +60,18 @@ In Kenya those gaps can be expensive. KRA says business expense deductions [must
 
 ## What it does
 
-| | Feature | What you get |
-|:-:|---|---|
-| 📥 | **Capture** | Upload PDFs, scans and phone photos, one or many at a time |
-| 🔎 | **Extract** | Supplier, KRA PIN, dates, VAT, totals and line items |
-| 🚩 | **Flag** | Missing eTIMS details, wrong totals and likely duplicates |
-| ✅ | **Approve** | The original beside the extracted fields, with a person making the decision |
-| 📊 | **See** | A dashboard of spending, missing tax details and documents waiting |
-| 🗓️ | **Report** | Spending, missing tax details, VAT and waiting documents, as often as the owner chooses, in the app and by email |
-| ↩️ | **Credit notes** | Linked to the original invoice, and taken off spending and VAT |
-| 👥 | **Permissions** | Owner, bookkeeper, staff and outside accountant see and do different things |
-| 📤 | **Export** | Excel and CSV |
-| 🕘 | **Trace** | A history of every edit, approval and export |
+| Feature | What you get |
+|---|---|
+| **Capture** | Upload PDFs, scans and phone photos, one or many at a time |
+| **Extract** | Supplier, KRA PIN, dates, VAT, totals and line items |
+| **Flag** | Missing eTIMS details, wrong totals and likely duplicates |
+| **Approve** | The original beside the extracted fields, with a person making the decision |
+| **See** | A dashboard of spending, missing tax details and documents waiting |
+| **Report** | Spending, missing tax details, VAT and waiting documents, as often as the owner chooses, in the app and by email |
+| **Credit notes** | Linked to the original invoice, and taken off spending and VAT |
+| **Permissions** | Owner, bookkeeper, staff and outside accountant see and do different things |
+| **Export** | Excel and CSV |
+| **Trace** | A history of every edit, approval and export |
 
 ## How it works
 
