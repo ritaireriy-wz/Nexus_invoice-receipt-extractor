@@ -277,7 +277,7 @@ th, td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); }
 .chase ul, .people, .uploads, .roles { list-style: none; padding: 0; margin: 0.5rem 0 0; }
 .chase li { display: grid; grid-template-columns: 11rem 8rem 8rem 1fr; gap: 0 1.25rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
 .need { color: var(--red); }
-.need .status { margin-left: 0.75rem; }
+.need .status, .heading .status { margin-left: 0.75rem; }
 
 /* Upload */
 
@@ -388,6 +388,7 @@ main.narrow > section > h2 { margin-bottom: 0.9rem; }
   .top { align-items: center; gap: 0.5rem; padding: 0.4rem 1rem 0.4rem 0.5rem; }
   .top .icon { display: grid; flex: none; }
   .top nav, .top .who:not(.always) { display: none; }
+  .top > .brand:first-child { margin-left: 0.5rem; }
   .lead, .charts, .review { grid-template-columns: minmax(0, 1fr); }
   .lead { gap: 1.75rem; }
   .filters { grid-template-columns: 1fr 1fr; }
